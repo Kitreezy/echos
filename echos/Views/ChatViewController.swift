@@ -843,9 +843,11 @@ final class ChatViewController: UIViewController {
     private let voiceRecorder = VoiceRecorder()
     private let recordingBar = VoiceRecordingBar()
 
-    /// Проигрывание: плеер один, сообщений с голосовыми — много.
-    private var voicePlayer: AVAudioPlayer?
-    private var playingVoiceID: UUID?
+    /// Проигрывание — сервис приложения: голосовое играет и после ухода
+    /// из чата, экран только показывает его состояние.
+    private let voicePlayback = VoicePlaybackService.shared
+
+    /// Тикер перекраски видимой ячейки во время проигрывания.
     private var playbackTimer: Timer?
 
     private func dismissReactionPicker() {
@@ -1436,10 +1438,9 @@ extension ChatViewController: UITableViewDataSource {
         cell.onPlayToggle = { [weak self] in
             self?.toggleVoicePlayback(message)
         }
-        if let voice = message.voice, playingVoiceID == message.id {
-            let playing = voicePlayer?.isPlaying == true
-            cell.setVoicePlayback(playing: playing,
-                                  progress: playing ? CGFloat((voicePlayer?.currentTime ?? 0) / voice.duration) : 0)
+        if let voice = message.voice, voicePlayback.playingMessageID == message.id {
+            cell.setVoicePlayback(playing: voicePlayback.isPlaying,
+                                  progress: voicePlayback.isPlaying ? voicePlayback.progress : 0)
         }
         return cell
     }
@@ -1851,29 +1852,22 @@ extension ChatViewController {
         recordingBar.isHidden = true
     }
 
-    /// Кнопка у голосового в ленте. Плеер один на экран: новый тап
-    /// останавливает прежнее, повторный — пауза и продолжение.
+    /// Кнопка у голосового в ленте. Сервис один на приложение: новый тап
+    /// останавливает прежнее, повторный — пауза и продолжение. Играет и
+    /// после ухода из чата — экран лишь перекрашивает ячейку.
     fileprivate func toggleVoicePlayback(_ message: Message) {
-        guard let voice = message.voice else {
+        guard message.voice != nil else {
             return
         }
 
-        if playingVoiceID == message.id {
-            if voicePlayer?.isPlaying == true {
-                voicePlayer?.pause()
-                playbackTimer?.invalidate()
-                playbackTimer = nil
-            } else {
-                voicePlayer?.play()
-                startPlaybackTicker()
-            }
-        } else {
-            voicePlayer?.stop()
-            voicePlayer = try? AVAudioPlayer(data: voice.audio)
-            voicePlayer?.delegate = self
-            playingVoiceID = message.id
-            voicePlayer?.play()
+        let wasPlayingThis = voicePlayback.playingMessageID == message.id && voicePlayback.isPlaying
+        voicePlayback.toggle(message, peerName: viewModel.currentConversationName)
+
+        if voicePlayback.isPlaying {
             startPlaybackTicker()
+        } else if wasPlayingThis {
+            playbackTimer?.invalidate()
+            playbackTimer = nil
         }
         updateVoicePlaybackUI()
     }
@@ -1892,29 +1886,17 @@ extension ChatViewController {
     /// Прогресс — только у видимой ячейки: ленту не перегружаем ради
     /// перекраски полоски.
     private func updateVoicePlaybackUI() {
-        guard let playingVoiceID,
-              let player = voicePlayer,
-              let index = viewModel.messages.firstIndex(where: { $0.id == playingVoiceID }),
-              let voice = viewModel.messages[index].voice,
+        guard let playingID = voicePlayback.playingMessageID,
+              let index = viewModel.messages.firstIndex(where: { $0.id == playingID }),
               let cell = tableView.cellForRow(at: IndexPath(row: index, section: 0)) as? MessageCell else {
             return
         }
-        let finished = !player.isPlaying && player.currentTime >= player.duration
-        if finished {
+        if !voicePlayback.isPlaying && voicePlayback.progress >= 1 {
             playbackTimer?.invalidate()
             playbackTimer = nil
         }
-        cell.setVoicePlayback(playing: player.isPlaying,
-                              progress: finished ? 0 : CGFloat(player.currentTime / voice.duration))
-    }
-
-    private func stopVoicePlayback() {
-        voicePlayer?.stop()
-        voicePlayer = nil
-        playbackTimer?.invalidate()
-        playbackTimer = nil
-        playingVoiceID = nil
-        updateVoicePlaybackUI()
+        cell.setVoicePlayback(playing: voicePlayback.isPlaying,
+                              progress: voicePlayback.isPlaying ? voicePlayback.progress : 0)
     }
 }
 
@@ -1946,12 +1928,5 @@ extension ChatViewController: VoiceRecordingBarDelegate {
 
     func recordingBarIsRecording(_ bar: VoiceRecordingBar) -> Bool {
         voiceRecorder.state == .recording
-    }
-}
-
-extension ChatViewController: AVAudioPlayerDelegate {
-
-    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        stopVoicePlayback()
     }
 }
