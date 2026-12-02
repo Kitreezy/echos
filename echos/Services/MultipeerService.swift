@@ -283,6 +283,27 @@ final class MultipeerService: NSObject {
 
     // MARK: - Manual Connection
 
+    /// Сколько ждём ответа человека на входящее подключение. Дольше
+    /// минуты алерт висит зря: приглашающая сторона уже отвалилась по
+    /// своему таймауту (10 с у invitePeer), а `invitationHandler` обязан
+    /// получить ответ — висеть с ним вечно нельзя. Меняется до старта —
+    /// тесты ставят меньше.
+    var approvalTimeout: Duration = .seconds(60)
+
+    /// Ответ человека на инвайт с дедлайном. Молчание — это отказ:
+    /// алерт мог остаться висеть за свёрнутым приложением, а соединение
+    /// уже не ждёт. Internal ради теста на таймаут.
+    func askApproval(from delegate: any PeerConnectionApproving, peerName: String) async -> Bool {
+        do {
+            return try await withTimeout(approvalTimeout) {
+                await delegate.shouldAcceptConnection(from: peerName)
+            }
+        } catch {
+            Logger.nearby.info("Advertiser: Approval timed out, declining '\(peerName, privacy: .private(mask: .hash))'")
+            return false
+        }
+    }
+
     func connectToPeer(address: String) async throws {
         guard let peerID = discoveredPeerIDs[address] else {
             throw MultipeerError.peerNotFound
@@ -685,7 +706,7 @@ extension MultipeerService: MCNearbyServiceAdvertiserDelegate {
             }
 
             if let delegate = approvalDelegate {
-                let shouldAccept = await delegate.shouldAcceptConnection(from: peerID.displayName)
+                let shouldAccept = await askApproval(from: delegate, peerName: peerID.displayName)
 
                 if shouldAccept {
                     connectingPeers.insert(peerID)
