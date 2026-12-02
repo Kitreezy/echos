@@ -112,7 +112,43 @@ struct BadNetworkTests {
         #expect(delivered, "Сообщение из заглохшей отправки должно дойти после переподключения")
     }
 
+    /// Байты дошли, а подтверждение потерялось: клиент честно шлёт ещё
+    /// раз, и на проводе сообщение оказывается дважды. Это не баг, а цена
+    /// доставки «хотя бы раз» — дубль отсеивает получатель по id
+    /// (см. DuplicateDeliveryTests).
+    @Test func lostAck_deliversTwiceOnTheWire() async throws {
+        let network = BadNetwork(url: server.url)
+        let client = makeClient(on: network)
+        defer { client.disconnect() }
+
+        client.connect()
+        _ = await waitUntil { self.server.connectedClientCount == 1 && client.state == .connected }
+
+        // Одна потеря подтверждения, дальше сеть здорова: иначе шторм
+        // переотправок, а нам нужен ровно один дубль.
+        network.deliversButFailsSends = true
+        let payload = SealedPayload(version: 1, box: Data("дубль".utf8))
+        await client.send(try RelayEnvelope.message(payload, from: "Alice", to: "Bob").encoded())
+
+        // Первая копия дошла, хотя клиент считает отправку неудачной.
+        let firstCopy = await waitUntil { self.server.receivedMessageMarkers.contains("дубль") }
+        #expect(firstCopy)
+        network.deliversButFailsSends = false
+
+        // Клиент честно доотправляет из очереди после переподключения:
+        // потерянное подтверждение — это повторная доставка, а не потеря.
+        let twice = await waitUntil(timeout: .seconds(5)) {
+            self.server.receivedMessageMarkers.filter { $0 == "дубль" }.count == 2
+        }
+        #expect(twice, "Потерянное подтверждение должно дать ровно два захода на проводе")
+
+        // И это ровно два, а не шторм: сеть здорова, очередь пуста.
+        try? await Task.sleep(for: .milliseconds(500))
+        #expect(self.server.receivedMessageMarkers.filter { $0 == "дубль" }.count == 2)
+    }
+
     // MARK: - Тихая смерть
+
 
     /// Соединение умерло посередине: сокет выглядит живым, pong не приходит.
     /// Это единственный сбой, который замечает только heartbeat.

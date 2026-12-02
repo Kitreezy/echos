@@ -33,6 +33,11 @@ final class BadNetwork {
     /// Отправка не возвращается: буфер сокета полон, данные никуда не идут.
     var stallsSends = false
 
+    /// Байты доходят, а подтверждение теряется: клиент считает отправку
+    /// неудачной и пошлёт ещё раз. Так рождается дубль «на проводе» —
+    /// доставка «хотя бы раз» его неизбежно порождает.
+    var deliversButFailsSends = false
+
     /// Ping уходит, pong не приходит: соединение умерло где-то посередине,
     /// а сокет об этом не знает.
     var losesPongs = false
@@ -106,6 +111,12 @@ private final class FlakySocket: RawWebSocket {
     }
 
     func send(_ data: Data) async throws {
+        // Байты ушли по-настоящему, а ответ клиенту — ошибка: сервер
+        // сообщение получил, клиент об этом не узнал.
+        if network.deliversButFailsSends {
+            try await inner.send(data)
+            throw RelayError.notConnected
+        }
         guard !network.stallsSends else {
             return try await stall()
         }
