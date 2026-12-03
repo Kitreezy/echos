@@ -18,6 +18,7 @@ enum UserSettings {
     private static let mosaicTemplatesKey = "echos_mosaic_templates"
     private static let hidesFromSearchKey = "echos_hides_from_search"
     private static let searchIndexVersionKey = "echos_search_index_version"
+    private static let incomingTranslationKey = "echos_incoming_translation"
 
     /// Куда идти, если человек выбрал дальнюю связь и не назвал свой адрес.
     ///
@@ -192,6 +193,26 @@ enum UserSettings {
         mosaicTemplates = mosaicTemplates.filter { $0 != mosaic }
     }
 
+    /// Переводить ли входящие в переписке с этим адресом.
+    ///
+    /// По адресу, а не глобально: человек может хотеть читать на русском
+    /// переписку с иностранцем и не трогать остальные чаты. Адресов мало,
+    /// поэтому массив в `UserDefaults` дешевле отдельного файла.
+    static func translatesIncoming(for address: String) -> Bool {
+        let addresses = UserDefaults.standard.stringArray(forKey: incomingTranslationKey) ?? []
+        return addresses.contains(address)
+    }
+
+    static func setTranslatesIncoming(_ enabled: Bool, for address: String) {
+        var addresses = Set(UserDefaults.standard.stringArray(forKey: incomingTranslationKey) ?? [])
+        if enabled {
+            addresses.insert(address)
+        } else {
+            addresses.remove(address)
+        }
+        UserDefaults.standard.set(Array(addresses).sorted(), forKey: incomingTranslationKey)
+    }
+
     /// Сбросить настройки
     static func rest() {
         UserDefaults.standard.removeObject(forKey: userNameKey)
@@ -201,5 +222,6 @@ enum UserSettings {
         UserDefaults.standard.removeObject(forKey: mosaicBrushesKey)
         UserDefaults.standard.removeObject(forKey: mosaicDraftsKey)
         UserDefaults.standard.removeObject(forKey: mosaicTemplatesKey)
+        UserDefaults.standard.removeObject(forKey: incomingTranslationKey)
     }
 }

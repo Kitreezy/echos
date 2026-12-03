@@ -64,7 +64,7 @@ final class StubDigester: Digesting {
 final class StubTranslator: Translating {
 
     let target: Locale.Language
-    let failure: Error?
+    var failure: Error?
     private(set) var received: [[String]] = []
 
     init(target: Locale.Language, failure: Error?) {

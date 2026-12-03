@@ -58,6 +58,23 @@ final class MessageCell: UITableViewCell {
     /// Что делать по нажатию на «не отправлено». `nil` — нажимать нечего.
     var onRetry: (() -> Void)?
 
+    /// Перевод/оригинал под входящим текстом. Кнопка — часть содержимого,
+    /// а не отдельный ряд: так она не отрывается от пузыря при крупном
+    /// тексте и не ломает высоту ячейки.
+    private let translationButton: UIButton = {
+        var configuration = UIButton.Configuration.plain()
+        configuration.contentInsets = .zero
+        configuration.baseForegroundColor = .action
+        configuration.scalesTitle(with: { Typography.micro })
+        let button = UIButton(configuration: configuration)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.isHidden = true
+        return button
+    }()
+
+    /// Нажали «перевод/оригинал» — экран переключает показ.
+    var onToggleTranslation: (() -> Void)?
+
     /// Нажатие на цитату — показать оригинал.
     var onQuoteTap: (() -> Void)?
 
@@ -169,6 +186,9 @@ final class MessageCell: UITableViewCell {
         body.addArrangedSubview(quoteView)
         body.setCustomSpacing(Space.tight, after: quoteView)
         body.addArrangedSubview(messageLabel)
+        body.addArrangedSubview(translationButton)
+        body.setCustomSpacing(Space.hair, after: messageLabel)
+        translationButton.addTarget(self, action: #selector(translationTapped), for: .touchUpInside)
         body.addArrangedSubview(mosaicImageView)
         body.addArrangedSubview(voiceView)
         voiceView.onPlayToggle = { [weak self] in
@@ -207,8 +227,12 @@ final class MessageCell: UITableViewCell {
 
     // MARK: - Configure
 
-    func configure(with message: Message, quote: ChatViewModel.Quote? = nil) {
+    func configure(with message: Message,
+                   quote: ChatViewModel.Quote? = nil,
+                   translation: String? = nil,
+                   showsOriginal: Bool = true) {
         showReactions(of: message)
+        translationButton.isHidden = true
 
         if let quote, let reply = message.replyTo {
             quoteView.show(author: quote.author, preview: quote.preview, isFromMe: reply.isFromMe)
@@ -242,11 +266,23 @@ final class MessageCell: UITableViewCell {
             mosaicImageView.isHidden = false
             messageLabel.isHidden = true
         } else {
-            messageLabel.text = message.text
+            let showsTranslation = translation != nil && !showsOriginal
+            messageLabel.text = showsTranslation ? translation : message.text
             messageLabel.isHidden = false
             mosaicImageView.isHidden = true
             mosaicImageView.image = nil
             voiceView.isHidden = true
+            if translation != nil {
+                var configuration = translationButton.configuration
+                configuration?.title = showsOriginal
+                    ? String(localized: "Перевод")
+                    : String(localized: "Оригинал")
+                translationButton.configuration = configuration
+                translationButton.accessibilityLabel = showsOriginal
+                    ? String(localized: "Показать перевод")
+                    : String(localized: "Показать оригинал")
+                translationButton.isHidden = false
+            }
         }
 
         let time = Self.timeFormatter.string(from: message.timestamp)
@@ -315,6 +351,11 @@ final class MessageCell: UITableViewCell {
         onQuoteTap?()
     }
 
+    @objc
+    private func translationTapped() {
+        onToggleTranslation?()
+    }
+
     /// Мигнуть: «вот оно» — после перехода к оригиналу по цитате.
     func flash() {
         contentView.backgroundColor = .surfaceRaised
@@ -347,7 +388,9 @@ final class MessageCell: UITableViewCell {
         senderNameLabel.isHidden = true
         quoteView.isHidden = true
         mosaicImageView.image = nil
+        translationButton.isHidden = true
         onQuoteTap = nil
+        onToggleTranslation = nil
         contentView.layer.removeAllAnimations()
         contentView.backgroundColor = .clear
         columnLeading?.isActive = false

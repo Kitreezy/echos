@@ -47,6 +47,17 @@ final class ChatViewController: UIViewController {
     /// не нужно — на длинной переписке это и есть заметный hitch.
     private var renderedMessages: [Message] = []
     private var renderedConversationPeer: String?
+    private var renderedTranslationRevision = -1
+
+    /// Показывать оригинал вместо перевода. Переключается кнопкой в ячейке
+    /// на всю ленту сразу: иначе «перевод» в каждом пузыре пришлось бы
+    /// нажимать отдельно. При смене чата возвращаемся к переводу.
+    private var showsOriginalTranslation = false
+    /// Экран скачивания языков, пока он открыт.
+    private var translationDownload: UIViewController?
+    /// Последняя ошибка перевода — чтобы не показывать один и тот же алерт
+    /// на каждую перерисовку.
+    private var shownTranslationFailure: String?
 
     /// Задачи prefetch для отмены, когда строки ушли с экрана раньше, чем
     /// успели подготовиться.
@@ -376,6 +387,9 @@ final class ChatViewController: UIViewController {
         setupGestures()
         bindViewModel()
         setupAppLifecycleObservers()
+        viewModel.translation.onChange = { [weak self] in
+            self?.updateUI()
+        }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -661,10 +675,19 @@ final class ChatViewController: UIViewController {
         // Подключение, печать и статусы приходят через то же наблюдение, что
         // и сообщения. Таблицу перегружаем только по смене самих сообщений:
         // на 5000 строк полный reload ради строки состояния — готовый hitch.
+        let translationRevision = viewModel.translation.revision
+        let translationChanged = renderedTranslationRevision != translationRevision
+        renderedTranslationRevision = translationRevision
+
         if renderedMessages != viewModel.messages {
             let shouldFollowBottom = isNearBottom()
+            let conversationChanged = renderedConversationPeer != viewModel.currentConversationPeer
             let structureChanged = renderedMessages.count != viewModel.messages.count
-                || renderedConversationPeer != viewModel.currentConversationPeer
+                || conversationChanged
+            if conversationChanged {
+                showsOriginalTranslation = false
+                shownTranslationFailure = nil
+            }
             renderedMessages = viewModel.messages
             renderedConversationPeer = viewModel.currentConversationPeer
             if structureChanged {
@@ -678,8 +701,13 @@ final class ChatViewController: UIViewController {
             if view.window != nil && shouldFollowBottom {
                 scrollToBottom(animated: true)
             }
+        } else if translationChanged {
+            // Текст тот же, но у строк появился перевод или кнопка
+            // «перевод/оригинал» — обновляем только готовые ячейки.
+            tableView.reloadData()
         }
 
+        updateTranslationDownload()
         updateMenu()
         refreshDigestBadge()
 
@@ -970,7 +998,7 @@ final class ChatViewController: UIViewController {
         var chatSection: UIMenu?
         if let address = viewModel.currentConversationPeer {
             let peerName = viewModel.currentConversationName ?? address
-            chatSection = UIMenu(title: String(localized: "Чат с '\(peerName)'"), options: .displayInline, children: [
+            var chatActions: [UIMenuElement] = [
                 UIAction(
                     title: String(localized: "Стена '\(peerName)'"),
                     image: UIImage(systemName: "scribble.variable")
@@ -993,7 +1021,26 @@ final class ChatViewController: UIViewController {
                 ) { [weak self] _ in
                     self?.confirmClearCurrentConversation()
                 }
-            ])
+            ]
+
+            if IncomingTranslationSupport.isAvailable {
+                chatActions.insert(
+                    UIAction(
+                        title: String(localized: "Переводить входящие"),
+                        image: UIImage(systemName: "character.bubble"),
+                        state: viewModel.translation.isEnabled ? .on : .off
+                    ) { [weak self] _ in
+                        guard let self else {
+                            return
+                        }
+                        self.viewModel.translation.setEnabled(!self.viewModel.translation.isEnabled)
+                        self.updateUI()
+                    },
+                    at: 0
+                )
+            }
+
+            chatSection = UIMenu(title: String(localized: "Чат с '\(peerName)'"), options: .displayInline, children: chatActions)
         }
 
         var children: [UIMenuElement] = [navigationSection]
@@ -1441,7 +1488,14 @@ extension ChatViewController: UITableViewDataSource {
         }
         let message = viewModel.messages[indexPath.row]
         cell.mosaicCache = mosaicCache
-        cell.configure(with: message, quote: viewModel.quote(for: message))
+        let translation = message.isFromMe ? nil : viewModel.translation.translation(for: message.id)
+        cell.configure(with: message,
+                       quote: viewModel.quote(for: message),
+                       translation: translation,
+                       showsOriginal: showsOriginalTranslation)
+        cell.onToggleTranslation = { [weak self] in
+            self?.toggleTranslationDisplay()
+        }
         if let id = message.replyTo?.id {
             cell.onQuoteTap = { [weak self] in
                 self?.scrollToMessage(id)
@@ -1981,5 +2035,74 @@ extension ChatViewController {
         } else {
             flow.startImport()
         }
+    }
+}
+
+// MARK: - Перевод входящих
+
+extension ChatViewController {
+
+    /// «Перевод/оригинал» — на всю ленту, а не на один пузырь: человек
+    /// сравнивает смысл целиком, а не щёлкает по каждой строке.
+    private func toggleTranslationDisplay() {
+        showsOriginalTranslation.toggle()
+        tableView.reloadData()
+    }
+
+    /// Языков нет — показываем системный запрос на скачивание. Как только
+    /// сервис выходит из `needsDownload`, экран закрываем: продолжит он сам.
+    private func updateTranslationDownload() {
+        if case let .needsDownload(source, target) = viewModel.translation.phase {
+            guard translationDownload == nil,
+                  presentedViewController == nil else {
+                return
+            }
+            let sheet = TranslationDownloadSheet(
+                source: source,
+                target: target,
+                onReady: { [weak self] in
+                    self?.viewModel.translation.downloadFinished()
+                },
+                onCancel: { [weak self] in
+                    self?.viewModel.translation.setEnabled(false)
+                }
+            )
+            let controller = UIHostingController(rootView: sheet)
+            controller.modalPresentationStyle = .pageSheet
+            if let presentation = controller.sheetPresentationController {
+                presentation.detents = [.medium()]
+                presentation.prefersGrabberVisible = true
+            }
+            translationDownload = controller
+            present(controller, animated: true)
+            return
+        }
+
+        if let controller = translationDownload {
+            translationDownload = nil
+            controller.dismiss(animated: true)
+        }
+
+        if case let .failed(message) = viewModel.translation.phase,
+           shownTranslationFailure != message {
+            shownTranslationFailure = message
+            showTranslationError(message)
+        }
+    }
+
+    /// Ошибка перевода: в отличие от общей, предлагает сразу повторить —
+    /// чаще всего это отвалившаяся сеть, а не поломка.
+    private func showTranslationError(_ message: String) {
+        let alert = UIAlertController(
+            title: String(localized: "Ошибка"),
+            message: message,
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: String(localized: "Повторить"), style: .default) { [weak self] _ in
+            self?.shownTranslationFailure = nil
+            self?.viewModel.translation.retry()
+        })
+        alert.addAction(UIAlertAction(title: "OK", style: .cancel))
+        present(alert, animated: true)
     }
 }
