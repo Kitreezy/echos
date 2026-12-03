@@ -24,6 +24,9 @@ final class ChatViewController: UIViewController {
         return sharedViewModel
     }
 
+    /// Диалоги резервной копии живут, пока открыт пароль или выбор файла.
+    private var backupFlow: ConversationBackupFlow?
+
     // MARK: - UI
 
     private let tableView: UITableView = {
@@ -1027,6 +1030,20 @@ final class ChatViewController: UIViewController {
             },
 
             UIAction(
+                title: String(localized: "Экспорт переписки"),
+                image: UIImage(systemName: "lock.doc")
+            ) { [weak self] _ in
+                self?.startBackup(exporting: true)
+            },
+
+            UIAction(
+                title: String(localized: "Импорт переписки"),
+                image: UIImage(systemName: "lock.open.doc")
+            ) { [weak self] _ in
+                self?.startBackup(exporting: false)
+            },
+
+            UIAction(
                 title: String(localized: "Очистить всю историю"),
                 image: UIImage(systemName: "trash.fill"),
                 attributes: .destructive
@@ -1928,5 +1945,41 @@ extension ChatViewController: VoiceRecordingBarDelegate {
 
     func recordingBarIsRecording(_ bar: VoiceRecordingBar) -> Bool {
         voiceRecorder.state == .recording
+    }
+}
+
+// MARK: - Резервная копия
+
+extension ChatViewController {
+
+    /// Один вход на оба направления: пикер и пароль — это `ConversationBackupFlow`,
+    /// экран только отдаёт хранилище и держит поток до конца диалога.
+    private func startBackup(exporting: Bool) {
+        guard let store = viewModel.messageStore else {
+            return
+        }
+
+        let flow = ConversationBackupFlow(presenter: self, store: store)
+        flow.onFinish = { [weak self] in
+            self?.backupFlow = nil
+        }
+        flow.onImported = { [weak self] in
+            guard let self, let address = self.viewModel.currentConversationPeer else {
+                return
+            }
+            Task {
+                await self.viewModel.switchToConversation(
+                    with: address,
+                    named: self.viewModel.currentConversationName
+                )
+            }
+        }
+        backupFlow = flow
+
+        if exporting {
+            flow.startExport()
+        } else {
+            flow.startImport()
+        }
     }
 }
