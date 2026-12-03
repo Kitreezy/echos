@@ -186,10 +186,6 @@ final class ChatViewModel {
     /// см. `persist(_:)`.
     private var pendingPersistence: [Message] = []
 
-    /// Id входящих за эту сессию. Хранилище знает только записанное, а
-    /// запись идёт пачками с задержкой — повтор, пришедший следом за
-    /// оригиналом, в хранилище его ещё не найдёт.
-    private var receivedMessageIDs: Set<UUID> = []
     private var persistencePump: Task<Void, Never>?
 
     /// Пересборка поискового индекса при запуске. Хранится, чтобы отменить
@@ -717,9 +713,28 @@ final class ChatViewModel {
         persist(message)
     }
 
+    /// Недавно полученные id — защита от дублей до того, как запись легла
+    /// в хранилище (очередь записи асинхронна). Дальше дедупликацию несёт
+    /// само хранилище, поэтому набор ограничен: вечно расти ему незачем.
+    private var receivedMessageIDs: Set<UUID> = []
+    private var receivedMessageOrder: [UUID] = []
+
+    /// Сколько свежих id помним в дополнение к хранилищу.
+    static let receivedIDsLimit = 512
+
     private func isFirstDelivery(of id: UUID) async -> Bool {
         guard receivedMessageIDs.insert(id).inserted else {
             return false
+        }
+        receivedMessageOrder.append(id)
+        if receivedMessageOrder.count > Self.receivedIDsLimit {
+            // Вытесненные дальше проверяет хранилище: к этому моменту их
+            // запись давно легла. Проигрываем только если запись тогда
+            // не удалась — редкий случай, и цена ему один дубль, а не
+            // вечно растущий набор.
+            let evicted = Array(receivedMessageOrder.prefix(receivedMessageOrder.count - Self.receivedIDsLimit))
+            receivedMessageOrder.removeFirst(evicted.count)
+            evicted.forEach { receivedMessageIDs.remove($0) }
         }
         let stored = (try? await messageStore?.containsMessage(id: id)) ?? false
         return !stored
