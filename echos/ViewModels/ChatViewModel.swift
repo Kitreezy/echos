@@ -196,6 +196,10 @@ final class ChatViewModel {
     /// у него нет единого соединения, и статус там формируют сами пиры.
     private(set) var transportState: TransportConnectionState = .offline
 
+    /// Перевод входящих в открытом чате. Живёт вместе с моделью: при смене
+    /// собеседника его настройки и незавершённая работа сбрасываются.
+    let translation = IncomingTranslation()
+
     private var transportTask: Task<Void, Never>?
     private var connectionStateTask: Task<Void, Never>?
     private var typingTask: Task<Void, Never>?
@@ -435,6 +439,7 @@ final class ChatViewModel {
             messages = filtered
             currentConversationPeer = address
             missedMessages = filtered.filter(\.isUnread)
+            translation.configure(address: address, messages: filtered)
             await prepareDigest()
 
             // Открыли — значит, прочитали. И в памяти, и в хранилище.
@@ -526,6 +531,7 @@ final class ChatViewModel {
         missedMessages = []
         currentConversationPeer = nil
         currentConversationName = nil
+        translation.configure(address: nil, messages: [])
         Logger.chat.notice("Cleared conversation with \(address, privacy: .private(mask: .hash))")
     }
 
@@ -537,6 +543,7 @@ final class ChatViewModel {
         try await messageStore.clearAll()
         messages = []
         missedMessages = []
+        translation.configure(address: currentConversationPeer, messages: [])
         Logger.chat.notice("Cleared all messages")
     }
 
@@ -553,6 +560,7 @@ final class ChatViewModel {
         missedMessages = []
         currentConversationPeer = nil
         currentConversationName = nil
+        translation.configure(address: nil, messages: [])
         Logger.chat.notice("Disconnected from \(address, privacy: .private(mask: .hash))")
     }
 
@@ -564,6 +572,7 @@ final class ChatViewModel {
             let all = try await messageStore.loadMessages()
             messages = all
             currentConversationPeer = nil
+            translation.configure(address: nil, messages: all)
             Logger.chat.info("Showing all messages: \(all.count)")
         }
         catch {
@@ -694,6 +703,7 @@ final class ChatViewModel {
         // как надо.
         if currentConversationPeer == nil || incoming.sender == currentConversationPeer {
             messages.append(message)
+            translation.configure(address: currentConversationPeer, messages: messages)
             Logger.chat.info("Received from \(incoming.sender, privacy: .private(mask: .hash))")
         } else {
             Logger.chat.info("Silently saved message from \(incoming.sender, privacy: .private(mask: .hash)) (different conversation)")
