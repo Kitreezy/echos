@@ -13,7 +13,7 @@ enum MessageStatus: Int, Codable {
     case failed = 2
 }
 
-struct Message: Identifiable, Equatable {
+struct Message: Identifiable, Equatable, Codable {
     let id: UUID
     /// Текст — для обычного сообщения он и есть содержимое, для мозаики —
     /// её текстовая форма: превью, старые сборки, копирование наружу. Для

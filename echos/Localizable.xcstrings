@@ -146,12 +146,32 @@
         }
       }
     },
+    "В истории нет сообщений": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no messages in the history"
+          }
+        }
+      }
+    },
     "В конверте нет полезной нагрузки": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The envelope has no payload"
+          }
+        }
+      }
+    },
+    "Введите пароль, которым зашифрован файл. Уже известные сообщения не изменятся.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the password the file was encrypted with. Messages you already have will not change."
           }
         }
       }
@@ -236,6 +256,16 @@
         }
       }
     },
+    "Добавлено сообщений: %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages added: %lld"
+          }
+        }
+      }
+    },
     "Договорились": {
       "localizations": {
         "en": {
@@ -286,6 +316,36 @@
         }
       }
     },
+    "Импорт завершён": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import complete"
+          }
+        }
+      }
+    },
+    "Импорт переписки": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import chat history"
+          }
+        }
+      }
+    },
+    "Импортировать": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import"
+          }
+        }
+      }
+    },
     "Имя": {
       "localizations": {
         "en": {
@@ -312,6 +372,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Search again"
+          }
+        }
+      }
+    },
+    "История будет зашифрована паролем. Без него файл не открыть — сохраните его.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The history will be encrypted with a password. Keep it safe: the file cannot be opened without it."
           }
         }
       }
@@ -616,6 +686,16 @@
         }
       }
     },
+    "Не удалось импортировать": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import failed"
+          }
+        }
+      }
+    },
     "Не удалось отправить сообщение": {
       "localizations": {
         "en": {
@@ -632,6 +712,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't clear the history"
+          }
+        }
+      }
+    },
+    "Не удалось прочитать файл": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the file"
+          }
+        }
+      }
+    },
+    "Не удалось экспортировать": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export failed"
           }
         }
       }
@@ -876,6 +976,66 @@
         }
       }
     },
+    "Пароли не совпадают": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passwords do not match"
+          }
+        }
+      }
+    },
+    "Пароль": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
+          }
+        }
+      }
+    },
+    "Пароль должен быть не короче 8 символов": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The password must be at least 8 characters long"
+          }
+        }
+      }
+    },
+    "Пароль не может быть пустым": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The password cannot be empty"
+          }
+        }
+      }
+    },
+    "Пароль не подошёл": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrong password"
+          }
+        }
+      }
+    },
+    "Пароль не подходит или файл повреждён": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The password is incorrect or the file is damaged"
+          }
+        }
+      }
+    },
     "Перевод на устройстве не получился.": {
       "localizations": {
         "en": {
@@ -1012,6 +1172,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Writing…"
+          }
+        }
+      }
+    },
+    "Повторите пароль": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeat password"
           }
         }
       }
@@ -1416,6 +1586,26 @@
         }
       }
     },
+    "Файл создан более новой версией приложения": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file was created by a newer version of the app"
+          }
+        }
+      }
+    },
+    "Формат копии %lld не поддерживается": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup format %lld is not supported"
+          }
+        }
+      }
+    },
     "Чат в echos": {
       "localizations": {
         "en": {
@@ -1498,12 +1688,42 @@
         }
       }
     },
+    "Экспорт переписки": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export chat history"
+          }
+        }
+      }
+    },
+    "Экспортировать": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export"
+          }
+        }
+      }
+    },
     "Это имя увидят те, кто окажется рядом.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "People nearby will see this name."
+          }
+        }
+      }
+    },
+    "Это не файл резервной копии echos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is not an echos backup file"
           }
         }
       }
