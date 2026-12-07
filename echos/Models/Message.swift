@@ -23,6 +23,8 @@ struct Message: Identifiable, Equatable, Codable {
     let mosaic: Mosaic?
     /// Голосовое сообщение, если это оно. Звук и волна; текст — подпись.
     let voice: VoiceAttachment?
+    /// Фото, если это оно. Текст — подпись, а для старых сборок — «фото».
+    let image: MessageImage?
     /// Имя отправителя — для показа в бабблах. Заполняет его сам отправитель,
     /// поэтому раскладывать по нему переписку нельзя: для этого есть адрес.
     let senderName: String?
@@ -47,6 +49,7 @@ struct Message: Identifiable, Equatable, Codable {
          text: String,
          mosaic: Mosaic? = nil,
          voice: VoiceAttachment? = nil,
+         image: MessageImage? = nil,
          senderName: String? = nil,
          peerAddress: String? = nil,
          isFromMe: Bool,
@@ -61,6 +64,7 @@ struct Message: Identifiable, Equatable, Codable {
         self.text = text
         self.mosaic = mosaic
         self.voice = voice
+        self.image = image
         self.senderName = senderName
         self.peerAddress = peerAddress
         self.isFromMe = isFromMe
@@ -82,6 +86,7 @@ struct Message: Identifiable, Equatable, Codable {
                 text: text,
                 mosaic: mosaic,
                 voice: voice,
+                image: image,
                 senderName: senderName,
                 peerAddress: address,
                 isFromMe: isFromMe,
@@ -151,6 +156,9 @@ struct MessagePayload: Codable {
     /// Голосовое, если это оно: звук едет base64, волна — готовыми
     /// сэмплами. Старая сборка поле не знает: текст-подпись увидит.
     let voice: VoicePayload?
+    /// Фото: байты base64 рядом с размерами. Старая сборка поле не знает
+    /// и покажет текстовую форму.
+    let image: MessageImagePayload?
     /// Реакция, если это она. Едет тем же конвертом, что и сообщение, —
     /// ни транспорту, ни релею новый род не нужен. Старая сборка увидит
     /// эмодзи текстом; текст для этого и заполняется.
@@ -166,6 +174,7 @@ struct MessagePayload: Codable {
         self.timestamp = message.timestamp.timeIntervalSince1970
         self.mosaic = message.mosaic
         self.voice = message.voice.map(VoicePayload.init(from:))
+        self.image = message.image.map(MessageImagePayload.init(from:))
         self.reaction = nil
         self.reply = message.replyTo.map {
             ReplyPayload(id: $0.id.uuidString, preview: $0.preview, isFromSender: $0.isFromMe)
@@ -180,6 +189,7 @@ struct MessagePayload: Codable {
         self.timestamp = Date().timeIntervalSince1970
         self.mosaic = nil
         self.voice = nil
+        self.image = nil
         self.reaction = reaction
         self.reply = nil
     }
@@ -203,6 +213,7 @@ struct MessagePayload: Codable {
             text: text,
             mosaic: mosaic,
             voice: voice?.attachment,
+            image: image?.image,
             senderName: senderName,
             peerAddress: sender,
             isFromMe: false,

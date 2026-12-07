@@ -25,6 +25,15 @@ struct DeepLinkTests {
         #expect(link("ECHOS://CHAT/93F440EE4F07D563") == .chat(address: "93f440ee4f07d563"))
     }
 
+    @Test func shareLink_parses() {
+        #expect(link("echos://share") == .share)
+    }
+
+    @Test func shareLinkWithExtraParts_isIgnored() {
+        #expect(link("echos://share/x") == nil)
+        #expect(link("echos://share?x=1") == nil)
+    }
+
     @Test func foreignScheme_isIgnored() {
         #expect(link("https://example.com/chat/93f440ee4f07d563") == nil)
     }

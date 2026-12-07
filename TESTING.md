@@ -442,6 +442,26 @@ TCC в юнит-тесты не дёргаем. `WaveformSamplerTests` — си�
 душить waitUntil таймауты — сьют, упавший в общем прогоне, перепроверяется
 в одиночку, прежде чем искать регрессию.
 
+## Поделиться из другого приложения
+
+`ShareInboxTests` проверяет круг «текст/файл — очередь — удаление», пустой
+элемент и битый файл. `DeepLinkTests` доказывают, что `echos://share` даёт
+маршрут `.share`, а `CoordinatorTests` — что маршрут не теряется до
+готовности модели.
+
+```bash
+xcodebuild test -project echos.xcodeproj -scheme echos \
+  -destination "id=<UDID>" \
+  -only-testing:echosTests/ShareInboxTests \
+  -only-testing:echosTests/DeepLinkTests \
+  -only-testing:echosTests/CoordinatorTests
+```
+
+Сквозной путь — вручную: «Поделиться» в другом приложении, выбрать echos,
+затем переписку. В симуляторе share sheet ограничен: можно положить JSON
+очереди в контейнер App Group, открыть `echos://share` и проверить, что
+экран выбора закрылся, чат открылся, а сообщение появилось в ленте.
+
 ## Резервная копия переписки
 
 Конверт проверяется отдельно в пакете:

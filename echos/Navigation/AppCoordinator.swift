@@ -26,12 +26,16 @@ enum AppRoute: Equatable {
     case nearby
     /// Своя стена.
     case ownWall
+    /// Выбор чата для того, чем поделились из другого приложения.
+    case share
 
-    /// Ссылка echos:// — всегда чат.
+    /// Ссылка echos:// — чат или ящик вложений.
     init(_ link: DeepLink) {
         switch link {
         case .chat(let address):
             self = .conversation(address: address, name: nil, focus: nil)
+        case .share:
+            self = .share
         }
     }
 
@@ -81,6 +85,10 @@ final class AppCoordinator {
     /// два чата поверх друг друга.
     private var openConversationTask: Task<Void, Never>?
 
+    /// Лист выбора собеседника уже показан. Повторный `echos://share`
+    /// (URL + sceneDidBecomeActive) не должен открывать второй лист.
+    private var isPresentingShare = false
+
     init(viewModel: ChatViewModel, mosaicCache: MosaicChatImageCache) {
         self.viewModel = viewModel
         self.mosaicCache = mosaicCache
@@ -96,11 +104,11 @@ final class AppCoordinator {
     /// в тот момент, где раньше проверялся `isStarted`.
     func markReady() {
         isReady = true
-        guard let route = pendingRoute else {
-            return
+        if let route = pendingRoute {
+            pendingRoute = nil
+            open(route)
         }
-        pendingRoute = nil
-        open(route)
+        checkShareInbox()
     }
 
     /// Единая точка входа для всех просьб открыть экран: ссылка, поиск,
@@ -129,11 +137,19 @@ final class AppCoordinator {
                                                     animated: true)
         case .ownWall:
             openOwnWall()
+        case .share:
+            checkShareInbox()
         }
     }
 
     /// Открыть чат с адресом, откуда бы ни пришли: назад к корню и в чат.
-    private func openConversation(address: String, named name: String?, focusing messageID: UUID?) {
+    /// `reload` выключают после отправки из ящика «Поделиться»: модель уже
+    /// переключена и сообщение в ней есть, а перечитывание из хранилища
+    /// обогнало бы конвейер записи и стёрло только что добавленное.
+    private func openConversation(address: String,
+                                  named name: String?,
+                                  focusing messageID: UUID?,
+                                  reload: Bool = true) {
         navigationController.popToRootViewController(animated: false)
 
         openConversationTask?.cancel()
@@ -141,9 +157,11 @@ final class AppCoordinator {
             guard let self else {
                 return
             }
-            await viewModel.switchToConversation(with: address, named: name)
-            guard !Task.isCancelled else {
-                return
+            if reload {
+                await viewModel.switchToConversation(with: address, named: name)
+                guard !Task.isCancelled else {
+                    return
+                }
             }
 
             let chat = ChatViewController(viewModel: viewModel, cache: mosaicCache)
@@ -151,6 +169,104 @@ final class AppCoordinator {
             navigationController.pushViewController(chat, animated: true)
             openConversationTask = nil
         }
+    }
+
+    // MARK: - Share inbox
+
+    /// Расширение «Поделиться» не умеет ни Core Data, ни открыть чат:
+    /// оно оставляет вложение в App Group и просит открыть echos. Здесь
+    /// ящик читается и показывается выбор собеседника. Вызов идёт и из
+    /// URL, и из `sceneDidBecomeActive` — кто первый, тот и покажет.
+    func checkShareInbox() {
+        guard isReady, !isPresentingShare else {
+            return
+        }
+        let pending = (try? ShareInbox.pending()) ?? []
+        guard !pending.isEmpty else {
+            return
+        }
+        presentSharePicker(pending)
+    }
+
+    private func presentSharePicker(_ pending: [ShareInbox.Pending]) {
+        guard !isPresentingShare, let first = pending.first else {
+            return
+        }
+        isPresentingShare = true
+
+        let picker = ShareTargetView(
+            viewModel: viewModel,
+            item: first.item,
+            pendingCount: pending.count,
+            onSelect: { [weak self] conversation in
+                self?.sendShared(pending, to: conversation)
+            },
+            onCancel: { [weak self] in
+                self?.discardShared(pending)
+            }
+        )
+        let host = UIHostingController(rootView: picker)
+        host.modalPresentationStyle = .pageSheet
+        if let sheet = host.sheetPresentationController {
+            sheet.detents = [.large()]
+            sheet.prefersGrabberVisible = true
+        }
+        navigationController.present(host, animated: true)
+    }
+
+    private func sendShared(_ pending: [ShareInbox.Pending],
+                            to conversation: ConversationSummary) {
+        guard isPresentingShare else {
+            return
+        }
+        isPresentingShare = false
+
+        let address = conversation.peerAddress
+        let name = conversation.peerName
+        navigationController.dismiss(animated: true) { [weak self] in
+            guard let self else {
+                return
+            }
+            Task { @MainActor in
+                var sent = false
+                for entry in pending {
+                    let ok = await self.viewModel.sendSharedItem(entry.item,
+                                                                 to: address,
+                                                                 named: name)
+                    if ok {
+                        ShareInbox.remove(entry.url)
+                        sent = true
+                    }
+                }
+                if sent {
+                    self.openConversation(address: address,
+                                          named: name,
+                                          focusing: nil,
+                                          reload: false)
+                } else {
+                    self.presentShareError()
+                }
+            }
+        }
+    }
+
+    private func discardShared(_ pending: [ShareInbox.Pending]) {
+        guard isPresentingShare else {
+            return
+        }
+        isPresentingShare = false
+        for entry in pending {
+            ShareInbox.remove(entry.url)
+        }
+        navigationController.dismiss(animated: true)
+    }
+
+    private func presentShareError() {
+        let alert = UIAlertController(title: "Не удалось отправить",
+                                      message: "Вложение осталось в очереди. Попробуйте ещё раз.",
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        navigationController.present(alert, animated: true)
     }
 
     private func openOwnWall() {
