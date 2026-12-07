@@ -716,12 +716,32 @@
         }
       }
     },
+    "Не удалось перевести сообщения. Попробуйте ещё раз.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't translate the messages. Try again."
+          }
+        }
+      }
+    },
     "Не удалось прочитать файл": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Could not read the file"
+          }
+        }
+      }
+    },
+    "Не удалось скачать языки. Проверьте подключение и попробуйте ещё раз.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't download the languages. Check your connection and try again."
           }
         }
       }
@@ -842,6 +862,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "New connection"
+          }
+        }
+      }
+    },
+    "Нужны языки для перевода": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Languages are needed for translation"
+          }
+        }
+      }
+    },
+    "Оригинал": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original"
           }
         }
       }
@@ -1036,12 +1076,52 @@
         }
       }
     },
+    "Перевод": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translation"
+          }
+        }
+      }
+    },
+    "Перевод входящих идёт на этом телефоне. Переписка никуда не отправляется.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incoming messages are translated on this phone. The conversation is never sent anywhere."
+          }
+        }
+      }
+    },
     "Перевод на устройстве не получился.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "On-device translation failed."
+          }
+        }
+      }
+    },
+    "Переводить входящие": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate incoming"
+          }
+        }
+      }
+    },
+    "Переводчик вернул не все строки.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The translator returned fewer lines than expected."
           }
         }
       }
@@ -1186,6 +1266,16 @@
         }
       }
     },
+    "Повторить": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry"
+          }
+        }
+      }
+    },
     "Поделиться диагностикой": {
       "localizations": {
         "en": {
@@ -1236,6 +1326,16 @@
         }
       }
     },
+    "Позже": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        }
+      }
+    },
     "Поиск остановлен": {
       "localizations": {
         "en": {
@@ -1282,6 +1382,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "No one yet.\nThe screen will come alive when someone shows up."
+          }
+        }
+      }
+    },
+    "Показать оригинал": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show original"
+          }
+        }
+      }
+    },
+    "Показать перевод": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show translation"
           }
         }
       }
@@ -1422,6 +1542,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "The system is downloading translation languages (%@ and the model's language). The summary will start on its own once they're ready."
+          }
+        }
+      }
+    },
+    "Система скачивает языки…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system is downloading languages…"
+          }
+        }
+      }
+    },
+    "Скачать": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download"
           }
         }
       }
