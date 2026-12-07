@@ -33,6 +33,35 @@ final class SpyMessageStore: MessageStoring {
         saved.filter { $0.senderName == peerName }
     }
 
+    func loadMessages(with address: String,
+                      before cursor: MessageCursor?,
+                      limit: Int) async throws -> MessagePage {
+        guard limit > 0 else {
+            return MessagePage(messages: [], hasMore: false)
+        }
+
+        let ordered = saved
+            .filter { $0.peerAddress == address }
+            .filter { message in
+                guard let cursor else {
+                    return true
+                }
+                if message.timestamp != cursor.timestamp {
+                    return message.timestamp < cursor.timestamp
+                }
+                return message.id.uuidString < cursor.id.uuidString
+            }
+            .sorted { lhs, rhs in
+                if lhs.timestamp != rhs.timestamp {
+                    return lhs.timestamp > rhs.timestamp
+                }
+                return lhs.id.uuidString > rhs.id.uuidString
+            }
+
+        let page = ordered.prefix(limit).reversed()
+        return MessagePage(messages: Array(page), hasMore: ordered.count > limit)
+    }
+
     private(set) var markedAsRead: [String] = []
 
     func markAsRead(with address: String) async throws {

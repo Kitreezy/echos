@@ -41,6 +41,12 @@ final class SearchIndexedMessageStore: MessageStoring {
         try await store.loadMessages(with: address)
     }
 
+    func loadMessages(with address: String,
+                      before cursor: MessageCursor?,
+                      limit: Int) async throws -> MessagePage {
+        try await store.loadMessages(with: address, before: cursor, limit: limit)
+    }
+
     func markAsRead(with address: String) async throws {
         try await store.markAsRead(with: address)
     }

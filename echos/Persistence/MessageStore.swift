@@ -129,6 +129,44 @@ final class MessageStore {
         return messages
     }
 
+    /// Одна страница истории — с конца и старше курсора.
+    ///
+    /// Сортируем по времени и id, а не только по времени: у двух сообщений
+    /// может совпасть секунда. Без второй половины ключа курсор на границе
+    /// страницы либо зациклил бы выборку, либо пропустил соседа.
+    func loadMessages(with address: String,
+                      before cursor: MessageCursor?,
+                      limit: Int) async throws -> MessagePage {
+        guard limit > 0 else {
+            return MessagePage(messages: [], hasMore: false)
+        }
+
+        let fetchRequest: NSFetchRequest<MessageEntity> = MessageEntity.fetchRequest()
+        if let cursor {
+            fetchRequest.predicate = NSPredicate(
+                format: "peerAddress == %@ AND (timestamp < %@ OR (timestamp == %@ AND id < %@))",
+                address,
+                cursor.timestamp as NSDate,
+                cursor.timestamp as NSDate,
+                cursor.id as CVarArg
+            )
+        } else {
+            fetchRequest.predicate = NSPredicate(format: "peerAddress == %@", address)
+        }
+        fetchRequest.sortDescriptors = [
+            NSSortDescriptor(key: "timestamp", ascending: false),
+            NSSortDescriptor(key: "id", ascending: false)
+        ]
+        // Одно сообщение сверх лимита — это и есть ответ, есть ли дальше.
+        fetchRequest.fetchLimit = limit + 1
+
+        let entities = try viewContext.fetch(fetchRequest)
+        let hasMore = entities.count > limit
+        let page = entities.prefix(limit).reversed().map(Self.message(from:))
+        Logger.persistence.debug("Loaded \(page.count) messages with \(address, privacy: .private(mask: .hash)), more: \(hasMore)")
+        return MessagePage(messages: Array(page), hasMore: hasMore)
+    }
+
     /// Строка хранилища — в сообщение. Одно место на обе выборки.
     private static func message(from entity: MessageEntity) -> Message {
         Message(id: entity.id ?? UUID(),

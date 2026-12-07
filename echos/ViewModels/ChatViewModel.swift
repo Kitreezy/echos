@@ -88,6 +88,24 @@ final class ChatViewModel {
     /// показывать человеку незачем, а имени в адресе нет.
     var currentConversationName: String?
 
+    /// Сколько сообщений читаем одним заходом. Длинная переписка не должна
+    /// стоить запуска всего чата: Core Data отдаёт только хвост.
+    static let historyPageSize = 50
+
+    /// Есть ли ещё сообщения старше первого в `messages`.
+    private(set) var hasMoreHistory = false
+
+    /// Курсор для следующей страницы — первое сообщение текущей.
+    private var historyCursor: MessageCursor?
+
+    /// Одна подгрузка за раз: прокрутка у края зовёт её на каждом кадре.
+    private var isLoadingOlderMessages = false
+
+    /// Номер открытия переписки. Пока страница читается, пользователь может
+    /// уйти в другой чат или запросить тот же заново: ответ старого запроса
+    /// не должен перезаписать новый экран.
+    private var conversationRevision = 0
+
     /// Что пришло в открытый сейчас чат, пока его не было на экране.
     /// Запоминается до того, как чат помечен прочитанным: иначе к моменту,
     /// когда человек попросит пересказ, пересказывать будет нечего.
@@ -429,17 +447,25 @@ final class ChatViewModel {
         guard let messageStore = messageStore else {
             return
         }
+        // Старая подгрузка, начатая до перехода, должна отвалиться по
+        // ревизии, а не дописать чужой хвост.
+        conversationRevision += 1
+        let revision = conversationRevision
         do {
-            let filtered = try await messageStore.loadMessages(with: address)
+            let page = try await messageStore.loadMessages(with: address,
+                                                           before: nil,
+                                                           limit: Self.historyPageSize)
             // Переход могли отменить, пока история читалась: тогда открытым
             // должен остаться чат последнего запроса, а не этот.
-            guard !Task.isCancelled else {
+            guard !Task.isCancelled, revision == conversationRevision else {
                 return
             }
-            messages = filtered
+            messages = page.messages
             currentConversationPeer = address
-            missedMessages = filtered.filter(\.isUnread)
-            translation.configure(address: address, messages: filtered)
+            hasMoreHistory = page.hasMore
+            historyCursor = page.messages.first.map(MessageCursor.init)
+            missedMessages = page.messages.filter(\.isUnread)
+            translation.configure(address: address, messages: page.messages)
             await prepareDigest()
 
             // Открыли — значит, прочитали. И в памяти, и в хранилище.
@@ -452,16 +478,63 @@ final class ChatViewModel {
             // всё равно открывается.
             currentConversationName = name
                 ?? peers.first { $0.address == address }?.displayName
-                ?? filtered.last { !$0.isFromMe }?.senderName
+                ?? page.messages.last { !$0.isFromMe }?.senderName
             // Строка под заголовком относится к новому собеседнику сразу,
             // а не со следующим сетевым событием — иначе при открытии чата
             // видно статус предыдущего.
             updateConnectionStatus()
-            Logger.chat.info("Showing conversation with \(address, privacy: .private(mask: .hash)): \(filtered.count) messages")
+            Logger.chat.info("Showing conversation with \(address, privacy: .private(mask: .hash)): \(page.messages.count) messages, more: \(page.hasMore)")
         }
         catch {
             Logger.chat.error("Failed to switch: \(error)")
         }
+    }
+
+    /// Дочитать историю вверх. Курсор — первое сообщение уже показанной
+    /// страницы, поэтому вторая половина ключа (`id`) не даёт потерять
+    /// соседа с той же секундой.
+    func loadOlderMessages() async {
+        guard let messageStore,
+              let address = currentConversationPeer,
+              hasMoreHistory,
+              !isLoadingOlderMessages else {
+            return
+        }
+        isLoadingOlderMessages = true
+        defer { isLoadingOlderMessages = false }
+        let revision = conversationRevision
+        let cursor = historyCursor
+        do {
+            let page = try await messageStore.loadMessages(with: address,
+                                                           before: cursor,
+                                                           limit: Self.historyPageSize)
+            // Пока читали, могли открыть другой чат, удалить переписку или
+            // запустить этот же запрос второй раз.
+            guard !Task.isCancelled,
+                  revision == conversationRevision,
+                  currentConversationPeer == address else {
+                return
+            }
+            // Входящее могло прийти, пока страница читалась. Его id уже в
+            // `messages`; фильтр не даёт задвоить.
+            let known = Set(messages.map(\.id))
+            let older = page.messages.filter { !known.contains($0.id) }
+            messages.insert(contentsOf: older, at: 0)
+            historyCursor = messages.first.map(MessageCursor.init)
+            hasMoreHistory = page.hasMore
+            Logger.chat.info("Loaded \(older.count) older messages with \(address, privacy: .private(mask: .hash)), more: \(page.hasMore)")
+        }
+        catch {
+            Logger.chat.error("Failed to load older messages: \(error)")
+        }
+    }
+
+    /// Сбросить окно истории: после очистки или ухода из чата подгружать
+    /// больше нечего, а старая подгрузка должна отвалиться.
+    private func resetHistoryPaging() {
+        conversationRevision += 1
+        hasMoreHistory = false
+        historyCursor = nil
     }
 
     /// Прогреть модель, если пересказ скорее всего попросят. Ради
@@ -527,6 +600,7 @@ final class ChatViewModel {
             return
         }
         try await messageStore.deleteConverstaion(with: address)
+        resetHistoryPaging()
         messages = []
         missedMessages = []
         currentConversationPeer = nil
@@ -541,6 +615,7 @@ final class ChatViewModel {
         }
 
         try await messageStore.clearAll()
+        resetHistoryPaging()
         messages = []
         missedMessages = []
         translation.configure(address: currentConversationPeer, messages: [])
@@ -556,6 +631,7 @@ final class ChatViewModel {
         }
 
         multipeerService.disconnect(from: address)
+        resetHistoryPaging()
         messages = []
         missedMessages = []
         currentConversationPeer = nil
@@ -570,6 +646,7 @@ final class ChatViewModel {
         }
         do {
             let all = try await messageStore.loadMessages()
+            resetHistoryPaging()
             messages = all
             currentConversationPeer = nil
             translation.configure(address: nil, messages: all)
