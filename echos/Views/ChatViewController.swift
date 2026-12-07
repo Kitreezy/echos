@@ -339,6 +339,12 @@ final class ChatViewController: UIViewController {
             needsScrollToBottom = false
             scrollToBottom(animated: false)
         }
+
+        // Страница короче экрана — прокрутки до верха не будет, а история
+        // ещё есть. Догружаем сами, иначе тупик.
+        if viewModel.hasMoreHistory, tableView.contentSize.height <= tableView.bounds.height {
+            maybeLoadOlderMessages()
+        }
     }
 
     /// Черновик лежит поверх ленты и не должен закрывать последние
@@ -684,6 +690,14 @@ final class ChatViewController: UIViewController {
             let conversationChanged = renderedConversationPeer != viewModel.currentConversationPeer
             let structureChanged = renderedMessages.count != viewModel.messages.count
                 || conversationChanged
+            // Верх ленты сдвинулся, потому что дочитали старые сообщения.
+            // Высота выросла, и без поправки экран прыгнул бы вниз.
+            let isPrepending = !conversationChanged
+                && !renderedMessages.isEmpty
+                && viewModel.messages.count > renderedMessages.count
+                && viewModel.messages.first?.id != renderedMessages.first?.id
+            let oldContentSize = tableView.contentSize
+            let oldOffset = tableView.contentOffset
             if conversationChanged {
                 showsOriginalTranslation = false
                 shownTranslationFailure = nil
@@ -696,10 +710,12 @@ final class ChatViewController: UIViewController {
             }
             tableView.reloadData()
 
-            // Новое сообщение догоняет ленту, только если человек уже был у
-            // конца. Читающего старое не дёргаем обратно вниз.
-            if view.window != nil && shouldFollowBottom {
-                scrollToBottom(animated: true)
+            if isPrepending {
+                preserveHistoryPosition(oldContentSize: oldContentSize, oldOffset: oldOffset)
+            } else if view.window != nil && (conversationChanged || shouldFollowBottom) {
+                // Новое сообщение догоняет ленту, только если человек уже был
+                // у конца. Читающего старое не дёргаем обратно вниз.
+                scrollToBottom(animated: !conversationChanged)
             }
         } else if translationChanged {
             // Текст тот же, но у строк появился перевод или кнопка
@@ -1216,6 +1232,32 @@ final class ChatViewController: UIViewController {
         }
         let idx = IndexPath(row: viewModel.messages.count - 1, section: 0)
         tableView.scrollToRow(at: idx, at: .bottom, animated: animated)
+    }
+
+    /// Старые сообщения добавились сверху: сдвигаем содержимое на ту же
+    /// высоту, чтобы человек остался читать ту же строку, а не прыгнул вниз.
+    private func preserveHistoryPosition(oldContentSize: CGSize, oldOffset: CGPoint) {
+        tableView.layoutIfNeeded()
+        let addedHeight = tableView.contentSize.height - oldContentSize.height
+        guard addedHeight > 0 else {
+            return
+        }
+        let offset = CGPoint(x: oldOffset.x, y: max(0, oldOffset.y + addedHeight))
+        tableView.setContentOffset(offset, animated: false)
+    }
+
+    /// Прокрутка у верхнего края просит следующую страницу. Решение и
+    /// защиту от повторов держит ViewModel: экран только сообщает, что
+    /// человек дошёл до верха.
+    private func maybeLoadOlderMessages() {
+        guard view.window != nil,
+              viewModel.hasMoreHistory,
+              tableView.contentOffset.y < 400 else {
+            return
+        }
+        Task { [weak self] in
+            await self?.viewModel.loadOlderMessages()
+        }
     }
 
     private func showError(_ message: String) {
@@ -2104,5 +2146,16 @@ extension ChatViewController {
         })
         alert.addAction(UIAlertAction(title: "OK", style: .cancel))
         present(alert, animated: true)
+    }
+}
+
+// MARK: - UIScrollViewDelegate
+
+extension ChatViewController: UIScrollViewDelegate {
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        guard scrollView === tableView else {
+            return
+        }
+        maybeLoadOlderMessages()
     }
 }

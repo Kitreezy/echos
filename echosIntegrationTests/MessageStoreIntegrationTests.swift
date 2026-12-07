@@ -255,4 +255,63 @@ struct MessageStoreIntegrationTests {
 
         #expect(first == ["от первого"], "Раскладка по имени слила бы двух Бобов в одну переписку")
     }
+
+    // MARK: - Страницы истории
+
+    /// Круговой обход: читаем страницами, склеиваем и сверяем с исходной
+    /// перепиской. Время у пар сообщений одинаковое — именно на такой
+    /// границе выборка по одному `timestamp` теряла соседа.
+    @Test func pagedLoad_returnsEveryMessageInOrderWithoutGaps() async throws {
+        let base = Date(timeIntervalSince1970: 1_700_000_000)
+        let seeded = (0..<120).map { index in
+            Message(
+                text: "сообщение \(index)",
+                peerAddress: "bob",
+                isFromMe: index.isMultiple(of: 2),
+                timestamp: base.addingTimeInterval(Double(index / 2)),
+                status: .sent
+            )
+        }
+        for message in seeded {
+            try await store.saveMessage(message)
+        }
+        try await store.saveMessage(Message(text: "чужая переписка",
+                                            peerAddress: "carol",
+                                            isFromMe: false,
+                                            timestamp: base,
+                                            status: .sent))
+
+        var collected: [Message] = []
+        var cursor: MessageCursor?
+        var pages = 0
+
+        while true {
+            let page = try await store.loadMessages(with: "bob", before: cursor, limit: 17)
+            pages += 1
+            #expect(pages < 20, "Обход не должен зациклиться на границе страницы")
+
+            if let cursor {
+                #expect(page.messages.allSatisfy { message in
+                    message.timestamp < cursor.timestamp
+                        || (message.timestamp == cursor.timestamp && message.id.uuidString < cursor.id.uuidString)
+                }, "Страница начинается строго за курсором")
+            }
+            #expect(zip(page.messages, page.messages.dropFirst()).allSatisfy { lhs, rhs in
+                (lhs.timestamp, lhs.id.uuidString) <= (rhs.timestamp, rhs.id.uuidString)
+            }, "Внутри страницы сообщения идут от старых к новым")
+
+            collected.insert(contentsOf: page.messages, at: 0)
+            cursor = page.messages.first.map(MessageCursor.init)
+            if !page.hasMore {
+                break
+            }
+        }
+
+        let expected = seeded.sorted {
+            ($0.timestamp, $0.id.uuidString) < ($1.timestamp, $1.id.uuidString)
+        }
+        #expect(collected.map(\.id) == expected.map(\.id),
+                "Ни одного пропуска и ни одного повтора на границах с одинаковым временем")
+        #expect(collected.count == seeded.count)
+    }
 }
