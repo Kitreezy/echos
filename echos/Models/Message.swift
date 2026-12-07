@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum MessageStatus: Int, Codable {
+enum MessageStatus: Int, Codable, Sendable {
     case sending = 0
     case sent = 1
     case failed = 2

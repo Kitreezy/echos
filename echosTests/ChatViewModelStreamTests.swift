@@ -333,6 +333,35 @@ struct ChatViewModelStreamTests {
         #expect(viewModel.recognition(for: bob) == .known)
     }
 
+    // MARK: - Типизированные переходы
+
+    /// Композитный транспорт может прислать `.online` сразу из `.offline`:
+    /// прямого перехода в таблице нет, он раскладывается через `.connecting`.
+    @Test func connection_onlineFromOffline_reachesStateThroughTheTable() async {
+        let transport = LoopbackTransport()
+        let viewModel = await makeViewModel(transport: transport)
+
+        transport.emit(connectionState: .online)
+
+        let online = await waitUntil { viewModel.transportState == .online }
+        #expect(online)
+    }
+
+    /// Из «нет сети» тоже можно вернуться в онлайн — только через
+    /// `connecting`, а не скачком.
+    @Test func connection_onlineFromNoNetwork_reachesStateThroughTheTable() async {
+        let transport = LoopbackTransport()
+        let viewModel = await makeViewModel(transport: transport)
+
+        transport.emit(connectionState: .waitingForNetwork)
+        _ = await waitUntil { viewModel.transportState == .waitingForNetwork }
+
+        transport.emit(connectionState: .online)
+
+        let online = await waitUntil { viewModel.transportState == .online }
+        #expect(online)
+    }
+
     // MARK: - Строка под заголовком
 
     private func peer(_ address: String,
