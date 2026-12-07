@@ -107,6 +107,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidDisconnect(_ scene: UIScene) {}
     func sceneDidBecomeActive(_ scene: UIScene) {
         LaunchTrace.sceneDidBecomeActive()
+        // Расширение «Поделиться» могло оставить вложение, пока приложение
+        // было в фоне. URL-просьба приходит отдельно, но не всегда —
+        // страхуемся возвращением в foreground.
+        coordinator?.checkShareInbox()
     }
     func sceneWillResignActive(_ scene: UIScene) {}
     func sceneWillEnterForeground(_ scene: UIScene) {}

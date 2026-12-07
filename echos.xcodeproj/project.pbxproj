@@ -7,18 +7,32 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2855DF1523E736D5E4A9576B /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 330B7B8D14C3EAFDEDC01B52 /* Foundation.framework */; };
+		2AC221D4FE2C24A776F8F3F9 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB92FE2650D00E8BF7C605C9 /* ShareViewController.swift */; };
+		46D8F9F240A7F0DB3AFDB68E /* MessageImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A122AF12BD35C8C4D5CC03B8 /* MessageImage.swift */; };
+		631DB0AF3BAC485E1C918084 /* echosShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 96821219D5A6F82532459FE8 /* echosShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		9BFD33BFBD3D6052358AE43E /* ShareInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FAA53FEA0482AAFA66B81F9 /* ShareInbox.swift */; };
 		AA3300000000000000000003 /* AsyncAlgorithms in Frameworks */ = {isa = PBXBuildFile; productRef = AA3300000000000000000002 /* AsyncAlgorithms */; };
 		AA3300000000000000000005 /* AsyncAlgorithms in Frameworks */ = {isa = PBXBuildFile; productRef = AA3300000000000000000004 /* AsyncAlgorithms */; };
 		AA5500000000000000000003 /* EchosCrypto in Frameworks */ = {isa = PBXBuildFile; productRef = AA5500000000000000000002 /* EchosCrypto */; };
 		AA5500000000000000000005 /* EchosCrypto in Frameworks */ = {isa = PBXBuildFile; productRef = AA5500000000000000000004 /* EchosCrypto */; };
 		AA5500000000000000000009 /* EchosCrypto in Frameworks */ = {isa = PBXBuildFile; productRef = AA550000000000000000000A /* EchosCrypto */; };
 		AA6600000000000000000003 /* echosLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA6600000000000000000002 /* echosLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		BB7700000000000000000003 /* echosWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BB7700000000000000000002 /* echosWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA6600000000000000000010 /* EchosLiveActivityKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA660000000000000000000F /* EchosLiveActivityKit */; };
 		AA6600000000000000000012 /* EchosLiveActivityKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA6600000000000000000011 /* EchosLiveActivityKit */; };
+		BB7700000000000000000003 /* echosWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BB7700000000000000000002 /* echosWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		CA2286048E511D79375CE10B /* ShareInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FAA53FEA0482AAFA66B81F9 /* ShareInbox.swift */; };
+		F5DC24B2EC9612E594A0A524 /* MessageImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A122AF12BD35C8C4D5CC03B8 /* MessageImage.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		18FAACA3B4E043FA016E3337 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 577A75C62F4362CB0072CE59 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F0EAC4149A786C50494ABE22;
+			remoteInfo = echosShare;
+		};
 		AA110000000000000000000B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 577A75C62F4362CB0072CE59 /* Project object */;
@@ -56,15 +70,38 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		AA6600000000000000000004 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AA6600000000000000000003 /* echosLiveActivity.appex in Embed Foundation Extensions */,
+				BB7700000000000000000003 /* echosWidget.appex in Embed Foundation Extensions */,
+				631DB0AF3BAC485E1C918084 /* echosShare.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		0795A35E862A7EF79FABB006 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		245D53D245D06FD94B82728C /* echosShare.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = echosShare.entitlements; sourceTree = "<group>"; };
+		330B7B8D14C3EAFDEDC01B52 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		4FAA53FEA0482AAFA66B81F9 /* ShareInbox.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareInbox.swift; sourceTree = "<group>"; };
 		577A75CE2F4362CB0072CE59 /* echos.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = echos.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		96821219D5A6F82532459FE8 /* echosShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = echosShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A122AF12BD35C8C4D5CC03B8 /* MessageImage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MessageImage.swift; sourceTree = "<group>"; };
 		AA1100000000000000000002 /* echosTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = echosTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA2200000000000000000002 /* echosIntegrationTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = echosIntegrationTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA4400000000000000000002 /* echosUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = echosUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		AA5500000000000000000001 /* Packages/EchosCrypto */ = {isa = PBXFileReference; lastKnownFileType = wrapper.swiftpackage; path = Packages/EchosCrypto; sourceTree = "<group>"; };
+		AA5500000000000000000001 /* EchosCrypto */ = {isa = PBXFileReference; lastKnownFileType = wrapper.swiftpackage; path = Packages/EchosCrypto; sourceTree = "<group>"; };
 		AA6600000000000000000002 /* echosLiveActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = echosLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA660000000000000000000D /* EchosLiveActivityKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper.swiftpackage; path = Packages/EchosLiveActivityKit; sourceTree = "<group>"; };
 		BB7700000000000000000002 /* echosWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = echosWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		AA660000000000000000000D /* Packages/EchosLiveActivityKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper.swiftpackage; path = Packages/EchosLiveActivityKit; sourceTree = "<group>"; };
+		BB92FE2650D00E8BF7C605C9 /* ShareViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -102,16 +139,22 @@
 		};
 		AA1100000000000000000003 /* echosTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = echosTests;
 			sourceTree = "<group>";
 		};
 		AA2200000000000000000003 /* echosIntegrationTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = echosIntegrationTests;
 			sourceTree = "<group>";
 		};
 		AA4400000000000000000003 /* echosUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = echosUITests;
 			sourceTree = "<group>";
 		};
@@ -133,22 +176,15 @@
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
-/* Begin PBXCopyFilesBuildPhase section */
-		AA6600000000000000000004 /* Embed Foundation Extensions */ = {
-			isa = PBXCopyFilesBuildPhase;
+/* Begin PBXFrameworksBuildPhase section */
+		3D70AA063776FBF37A9CEF39 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
 			files = (
-				AA6600000000000000000003 /* echosLiveActivity.appex in Embed Foundation Extensions */,
-				BB7700000000000000000003 /* echosWidget.appex in Embed Foundation Extensions */,
+				2855DF1523E736D5E4A9576B /* Foundation.framework in Frameworks */,
 			);
-			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-/* End PBXCopyFilesBuildPhase section */
-
-/* Begin PBXFrameworksBuildPhase section */
 		577A75CB2F4362CB0072CE59 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -156,21 +192,6 @@
 				AA3300000000000000000003 /* AsyncAlgorithms in Frameworks */,
 				AA5500000000000000000003 /* EchosCrypto in Frameworks */,
 				AA6600000000000000000010 /* EchosLiveActivityKit in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		AA6600000000000000000006 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				AA6600000000000000000012 /* EchosLiveActivityKit in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		BB7700000000000000000006 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -198,9 +219,35 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA6600000000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA6600000000000000000012 /* EchosLiveActivityKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB7700000000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		011F905912F77E3B1DB3A0C8 /* echosShare */ = {
+			isa = PBXGroup;
+			children = (
+				0795A35E862A7EF79FABB006 /* Info.plist */,
+				245D53D245D06FD94B82728C /* echosShare.entitlements */,
+				BB92FE2650D00E8BF7C605C9 /* ShareViewController.swift */,
+			);
+			name = echosShare;
+			path = echosShare;
+			sourceTree = "<group>";
+		};
 		577A75C52F4362CB0072CE59 = {
 			isa = PBXGroup;
 			children = (
@@ -212,6 +259,9 @@
 				BB770000000000000000000B /* echosWidget */,
 				AA5500000000000000000006 /* Packages */,
 				577A75CF2F4362CB0072CE59 /* Products */,
+				5AE613CA3D224B7488D8B80A /* Shared */,
+				011F905912F77E3B1DB3A0C8 /* echosShare */,
+				5A7189CD395BF10666B6D0CB /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -224,17 +274,44 @@
 				AA4400000000000000000002 /* echosUITests.xctest */,
 				AA6600000000000000000002 /* echosLiveActivity.appex */,
 				BB7700000000000000000002 /* echosWidget.appex */,
+				96821219D5A6F82532459FE8 /* echosShare.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		5A7189CD395BF10666B6D0CB /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				CAB845495408BAF9FA862F26 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		5AE613CA3D224B7488D8B80A /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				A122AF12BD35C8C4D5CC03B8 /* MessageImage.swift */,
+				4FAA53FEA0482AAFA66B81F9 /* ShareInbox.swift */,
+			);
+			name = Shared;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 		AA5500000000000000000006 /* Packages */ = {
 			isa = PBXGroup;
 			children = (
-				AA5500000000000000000001 /* Packages/EchosCrypto */,
-				AA660000000000000000000D /* Packages/EchosLiveActivityKit */,
+				AA5500000000000000000001 /* EchosCrypto */,
+				AA660000000000000000000D /* EchosLiveActivityKit */,
 			);
 			name = Packages;
+			sourceTree = "<group>";
+		};
+		CAB845495408BAF9FA862F26 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				330B7B8D14C3EAFDEDC01B52 /* Foundation.framework */,
+			);
+			name = iOS;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -254,6 +331,7 @@
 			dependencies = (
 				AA6600000000000000000014 /* PBXTargetDependency */,
 				BB7700000000000000000014 /* PBXTargetDependency */,
+				8325473569CBBFDDDEBCD643 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				577A75D02F4362CB0072CE59 /* echos */,
@@ -334,33 +412,9 @@
 				AA4400000000000000000003 /* echosUITests */,
 			);
 			name = echosUITests;
-			packageProductDependencies = (
-			);
 			productName = echosUITests;
 			productReference = AA4400000000000000000002 /* echosUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
-		};
-		BB7700000000000000000001 /* echosWidget */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = BB770000000000000000000A /* Build configuration list for PBXNativeTarget "echosWidget" */;
-			buildPhases = (
-				BB7700000000000000000005 /* Sources */,
-				BB7700000000000000000006 /* Frameworks */,
-				BB7700000000000000000007 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				BB770000000000000000000B /* echosWidget */,
-			);
-			name = echosWidget;
-			packageProductDependencies = (
-			);
-			productName = echosWidget;
-			productReference = BB7700000000000000000002 /* echosWidget.appex */;
-			productType = "com.apple.product-type.app-extension";
 		};
 		AA6600000000000000000001 /* echosLiveActivity */ = {
 			isa = PBXNativeTarget;
@@ -383,6 +437,43 @@
 			);
 			productName = echosLiveActivity;
 			productReference = AA6600000000000000000002 /* echosLiveActivity.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		BB7700000000000000000001 /* echosWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB770000000000000000000A /* Build configuration list for PBXNativeTarget "echosWidget" */;
+			buildPhases = (
+				BB7700000000000000000005 /* Sources */,
+				BB7700000000000000000006 /* Frameworks */,
+				BB7700000000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				BB770000000000000000000B /* echosWidget */,
+			);
+			name = echosWidget;
+			productName = echosWidget;
+			productReference = BB7700000000000000000002 /* echosWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		F0EAC4149A786C50494ABE22 /* echosShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 42AF0369DB6B45CB8705290A /* Build configuration list for PBXNativeTarget "echosShare" */;
+			buildPhases = (
+				893AFF0E7FC6AD2C6201A52F /* Sources */,
+				3D70AA063776FBF37A9CEF39 /* Frameworks */,
+				CA5CF3D6EC267CA6AC3F7774 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = echosShare;
+			productName = echosShare;
+			productReference = 96821219D5A6F82532459FE8 /* echosShare.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -416,6 +507,10 @@
 					BB7700000000000000000001 = {
 						CreatedOnToolsVersion = 27.1;
 					};
+					F0EAC4149A786C50494ABE22 = {
+						CreatedOnToolsVersion = 16.2;
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = 577A75C92F4362CB0072CE59 /* Build configuration list for PBXProject "echos" */;
@@ -430,8 +525,8 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				AA3300000000000000000001 /* XCRemoteSwiftPackageReference "swift-async-algorithms" */,
-				AA5500000000000000000007 /* XCLocalSwiftPackageReference "Packages/EchosCrypto" */,
-				AA660000000000000000000E /* XCLocalSwiftPackageReference "Packages/EchosLiveActivityKit" */,
+				AA5500000000000000000007 /* XCLocalSwiftPackageReference "EchosCrypto" */,
+				AA660000000000000000000E /* XCLocalSwiftPackageReference "EchosLiveActivityKit" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 577A75CF2F4362CB0072CE59 /* Products */;
@@ -444,6 +539,7 @@
 				AA4400000000000000000001 /* echosUITests */,
 				AA6600000000000000000001 /* echosLiveActivity */,
 				BB7700000000000000000001 /* echosWidget */,
+				F0EAC4149A786C50494ABE22 /* echosShare */,
 			);
 		};
 /* End PBXProject section */
@@ -491,6 +587,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CA5CF3D6EC267CA6AC3F7774 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -498,6 +601,18 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F5DC24B2EC9612E594A0A524 /* MessageImage.swift in Sources */,
+				CA2286048E511D79375CE10B /* ShareInbox.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		893AFF0E7FC6AD2C6201A52F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2AC221D4FE2C24A776F8F3F9 /* ShareViewController.swift in Sources */,
+				46D8F9F240A7F0DB3AFDB68E /* MessageImage.swift in Sources */,
+				9BFD33BFBD3D6052358AE43E /* ShareInbox.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -539,6 +654,12 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		8325473569CBBFDDDEBCD643 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = echosShare;
+			target = F0EAC4149A786C50494ABE22 /* echosShare */;
+			targetProxy = 18FAACA3B4E043FA016E3337 /* PBXContainerItemProxy */;
+		};
 		AA110000000000000000000A /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 577A75CD2F4362CB0072CE59 /* echos */;
@@ -567,6 +688,63 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		28F95ED128813392893937A6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = echosShare/echosShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LJZ97X76W9;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = echosShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kitreezy.echos.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		3FB8458AE49B2CDC50500E0F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = echosShare/echosShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LJZ97X76W9;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = echosShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kitreezy.echos.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		577A75E22F4362CC0072CE59 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -870,6 +1048,52 @@
 			};
 			name = Release;
 		};
+		AA6600000000000000000008 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LJZ97X76W9;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = echosLiveActivity/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kitreezy.echos.liveActivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AA6600000000000000000009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LJZ97X76W9;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = echosLiveActivity/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kitreezy.echos.liveActivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		BB7700000000000000000008 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -918,55 +1142,18 @@
 			};
 			name = Release;
 		};
-		AA6600000000000000000008 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = LJZ97X76W9;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = echosLiveActivity/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.kitreezy.echos.liveActivity;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		AA6600000000000000000009 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = LJZ97X76W9;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = echosLiveActivity/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.kitreezy.echos.liveActivity;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		42AF0369DB6B45CB8705290A /* Build configuration list for PBXNativeTarget "echosShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				28F95ED128813392893937A6 /* Release */,
+				3FB8458AE49B2CDC50500E0F /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		577A75C92F4362CB0072CE59 /* Build configuration list for PBXProject "echos" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -1012,15 +1199,6 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		BB770000000000000000000A /* Build configuration list for PBXNativeTarget "echosWidget" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				BB7700000000000000000008 /* Debug */,
-				BB7700000000000000000009 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		AA660000000000000000000A /* Build configuration list for PBXNativeTarget "echosLiveActivity" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -1030,14 +1208,23 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		BB770000000000000000000A /* Build configuration list for PBXNativeTarget "echosWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BB7700000000000000000008 /* Debug */,
+				BB7700000000000000000009 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		AA5500000000000000000007 /* XCLocalSwiftPackageReference "Packages/EchosCrypto" */ = {
+		AA5500000000000000000007 /* XCLocalSwiftPackageReference "EchosCrypto" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/EchosCrypto;
 		};
-		AA660000000000000000000E /* XCLocalSwiftPackageReference "Packages/EchosLiveActivityKit" */ = {
+		AA660000000000000000000E /* XCLocalSwiftPackageReference "EchosLiveActivityKit" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/EchosLiveActivityKit;
 		};
@@ -1067,27 +1254,27 @@
 		};
 		AA5500000000000000000002 /* EchosCrypto */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = AA5500000000000000000007 /* XCLocalSwiftPackageReference "Packages/EchosCrypto" */;
+			package = AA5500000000000000000007 /* XCLocalSwiftPackageReference "EchosCrypto" */;
 			productName = EchosCrypto;
 		};
 		AA5500000000000000000004 /* EchosCrypto */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = AA5500000000000000000007 /* XCLocalSwiftPackageReference "Packages/EchosCrypto" */;
+			package = AA5500000000000000000007 /* XCLocalSwiftPackageReference "EchosCrypto" */;
 			productName = EchosCrypto;
 		};
 		AA550000000000000000000A /* EchosCrypto */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = AA5500000000000000000007 /* XCLocalSwiftPackageReference "Packages/EchosCrypto" */;
+			package = AA5500000000000000000007 /* XCLocalSwiftPackageReference "EchosCrypto" */;
 			productName = EchosCrypto;
 		};
 		AA660000000000000000000F /* EchosLiveActivityKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = AA660000000000000000000E /* XCLocalSwiftPackageReference "Packages/EchosLiveActivityKit" */;
+			package = AA660000000000000000000E /* XCLocalSwiftPackageReference "EchosLiveActivityKit" */;
 			productName = EchosLiveActivityKit;
 		};
 		AA6600000000000000000011 /* EchosLiveActivityKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = AA660000000000000000000E /* XCLocalSwiftPackageReference "Packages/EchosLiveActivityKit" */;
+			package = AA660000000000000000000E /* XCLocalSwiftPackageReference "EchosLiveActivityKit" */;
 			productName = EchosLiveActivityKit;
 		};
 /* End XCSwiftPackageProductDependency section */

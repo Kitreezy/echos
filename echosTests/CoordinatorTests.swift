@@ -20,6 +20,10 @@ struct CoordinatorTests {
         #expect(AppRoute(link) == .conversation(address: "93f440ee4f07d563", name: nil, focus: nil))
     }
 
+    @Test func shareDeepLink_becomesShareRoute() {
+        #expect(AppRoute(.share) == .share)
+    }
+
     @Test func spotlightConversation_becomesConversationRoute() {
         let target = SpotlightItems.Target.conversation(address: "93f440ee4f07d563")
         #expect(AppRoute(target) == .conversation(address: "93f440ee4f07d563", name: nil, focus: nil))

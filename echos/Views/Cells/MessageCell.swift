@@ -103,6 +103,24 @@ final class MessageCell: UITableViewCell {
     /// чата (превью, будущие экраны).
     var mosaicCache: MosaicChatImageCache = .shared
 
+    /// Фото из сообщения. Размеры задаются по пикселям вложения, но не
+    /// больше 240×320: портрет на весь экран вытесняет переписку.
+    private let imageMessageView: UIImageView = {
+        let view = UIImageView()
+        view.contentMode = .scaleAspectFill
+        view.clipsToBounds = true
+        view.layer.cornerRadius = 12
+        view.layer.cornerCurve = .continuous
+        view.isAccessibilityElement = true
+        view.accessibilityLabel = String(localized: "изображение")
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.isHidden = true
+        return view
+    }()
+
+    private lazy var imageMessageWidth = imageMessageView.widthAnchor.constraint(equalToConstant: 0)
+    private lazy var imageMessageHeight = imageMessageView.heightAnchor.constraint(equalToConstant: 0)
+
     /// Текст или мозаика — что-то одно; скрытое в стеке не занимает места.
     private let body: UIStackView = {
         let stack = UIStackView()
@@ -185,6 +203,8 @@ final class MessageCell: UITableViewCell {
         footnoteLabel.addGestureRecognizer(retryTap)
         body.addArrangedSubview(quoteView)
         body.setCustomSpacing(Space.tight, after: quoteView)
+        body.addArrangedSubview(imageMessageView)
+        body.setCustomSpacing(Space.tight, after: imageMessageView)
         body.addArrangedSubview(messageLabel)
         body.addArrangedSubview(translationButton)
         body.setCustomSpacing(Space.hair, after: messageLabel)
@@ -214,6 +234,9 @@ final class MessageCell: UITableViewCell {
             body.leadingAnchor.constraint(equalTo: column.leadingAnchor),
             body.trailingAnchor.constraint(equalTo: column.trailingAnchor),
             messageLabel.widthAnchor.constraint(equalTo: body.widthAnchor),
+            imageMessageView.widthAnchor.constraint(lessThanOrEqualToConstant: 240),
+            imageMessageView.heightAnchor.constraint(lessThanOrEqualToConstant: 320),
+            imageMessageView.widthAnchor.constraint(lessThanOrEqualTo: body.widthAnchor),
 
             reactionsLabel.topAnchor.constraint(equalTo: body.bottomAnchor, constant: Space.tight),
             reactionsLabel.heightAnchor.constraint(equalToConstant: 22),
@@ -247,6 +270,7 @@ final class MessageCell: UITableViewCell {
             messageLabel.isHidden = true
             mosaicImageView.isHidden = true
             mosaicImageView.image = nil
+            hideImageMessage()
         } else if let mosaic = message.mosaic {
             voiceView.isHidden = true
             // Prefetch обычно успевает первым. Если нет — рисуем один раз
@@ -265,6 +289,27 @@ final class MessageCell: UITableViewCell {
             mosaicImageView.accessibilityValue = String(localized: "закрашено клеток: \(mosaic.cells.filter { !$0.isEmpty }.count)")
             mosaicImageView.isHidden = false
             messageLabel.isHidden = true
+            hideImageMessage()
+        } else if let image = message.image {
+            voiceView.isHidden = true
+            mosaicImageView.isHidden = true
+            mosaicImageView.image = nil
+            showImageMessage(image)
+            // Подпись «фото» — техническая: она нужна старым сборкам и
+            // поиску, а под самой картинкой читается как дубль.
+            messageLabel.text = message.text
+            messageLabel.isHidden = message.text == String(localized: "фото")
+            if translation != nil {
+                var configuration = translationButton.configuration
+                configuration?.title = showsOriginal
+                    ? String(localized: "Перевод")
+                    : String(localized: "Оригинал")
+                translationButton.configuration = configuration
+                translationButton.accessibilityLabel = showsOriginal
+                    ? String(localized: "Показать перевод")
+                    : String(localized: "Показать оригинал")
+                translationButton.isHidden = true
+            }
         } else {
             let showsTranslation = translation != nil && !showsOriginal
             messageLabel.text = showsTranslation ? translation : message.text
@@ -272,6 +317,7 @@ final class MessageCell: UITableViewCell {
             mosaicImageView.isHidden = true
             mosaicImageView.image = nil
             voiceView.isHidden = true
+            hideImageMessage()
             if translation != nil {
                 var configuration = translationButton.configuration
                 configuration?.title = showsOriginal
@@ -304,6 +350,36 @@ final class MessageCell: UITableViewCell {
             senderNameLabel.text = message.senderName
             senderNameLabel.isHidden = message.senderName == nil
         }
+    }
+
+    // MARK: - Image message
+
+    private func showImageMessage(_ image: MessageImage) {
+        guard let decoded = UIImage(data: image.data) else {
+            hideImageMessage()
+            return
+        }
+        imageMessageView.image = decoded
+        imageMessageView.isHidden = false
+
+        // Пиксели в точки не переводим: картинка из share уже ограничена
+        // 1600 px, а на экране её всё равно режет потолок 240×320.
+        let maxWidth: CGFloat = 240
+        let maxHeight: CGFloat = 320
+        let scale = min(1, maxWidth / CGFloat(image.width), maxHeight / CGFloat(image.height))
+        imageMessageWidth.constant = max(1, CGFloat(image.width) * scale)
+        imageMessageHeight.constant = max(1, CGFloat(image.height) * scale)
+        imageMessageWidth.priority = UILayoutPriority(999)
+        imageMessageHeight.priority = UILayoutPriority(999)
+        imageMessageWidth.isActive = true
+        imageMessageHeight.isActive = true
+    }
+
+    private func hideImageMessage() {
+        imageMessageView.isHidden = true
+        imageMessageView.image = nil
+        imageMessageWidth.isActive = false
+        imageMessageHeight.isActive = false
     }
 
     private var reactionsLeading: NSLayoutConstraint?
@@ -388,6 +464,7 @@ final class MessageCell: UITableViewCell {
         senderNameLabel.isHidden = true
         quoteView.isHidden = true
         mosaicImageView.image = nil
+        hideImageMessage()
         translationButton.isHidden = true
         onQuoteTap = nil
         onToggleTranslation = nil

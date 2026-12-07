@@ -1070,6 +1070,47 @@ final class ChatViewModel {
                            replyTo: original.map(MessageReply.init(quoting:))))
     }
 
+    /// Отправка фото. Текст — подпись; для фото без подписи — «фото»,
+    /// чтобы списки, поиск и старые сборки видели хоть что-то.
+    func sendImage(_ image: MessageImage,
+                   caption: String? = nil,
+                   replyingTo original: Message? = nil) async {
+        let trimmed = caption?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = trimmed.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "фото")
+        await send(Message(text: text,
+                           image: image,
+                           senderName: nil,
+                           peerAddress: currentConversationPeer,
+                           isFromMe: true,
+                           status: .sending,
+                           replyTo: original.map(MessageReply.init(quoting:))))
+    }
+
+    /// Отправить то, чем поделились из другого приложения, в выбранную
+    /// переписку. Возвращает `false`, если переключиться не удалось:
+    /// координатор в этом случае не открывает чат как будто всё ушло.
+    @discardableResult
+    func sendSharedItem(_ item: ShareInbox.Item,
+                        to address: String,
+                        named name: String?) async -> Bool {
+        guard !item.isEmpty else {
+            return false
+        }
+        await switchToConversation(with: address, named: name)
+        guard currentConversationPeer == address else {
+            return false
+        }
+
+        if let image = item.image {
+            await sendImage(image, caption: item.text)
+        } else if let text = item.text {
+            await sendMessage(text)
+        } else {
+            return false
+        }
+        return true
+    }
+
     // MARK: - Ответы
 
     /// Цитата над ответом: чей оригинал и что в нём.

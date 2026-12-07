@@ -17,6 +17,8 @@ import Foundation
 enum DeepLink: Equatable {
     /// Открыть чат с адресом из ссылки.
     case chat(address: String)
+    /// Показать выбор чата для вложения из системного «Поделиться».
+    case share
 
     /// Разобрать URL. Не наша схема, неизвестный маршрут, лишние части
     /// адреса — не наше: молча пропускаем, открывать нечего.
@@ -24,21 +26,31 @@ enum DeepLink: Equatable {
         // Схема и хост по RFC нечувствительны к регистру, а URL их
         // приводит сам — но только если строку разобрал. Страхуемся.
         guard url.scheme?.lowercased() == "echos",
-              url.host()?.lowercased() == "chat" else {
+              let host = url.host()?.lowercased() else {
             return nil
         }
 
-        // echos://chat/<адрес>: адрес — ровно один компонент пути.
-        // Вложенные маршруты, запросы и фрагменты не несём.
         let parts = url.pathComponents.filter { $0 != "/" }
-        guard parts.count == 1,
-              let address = parts.first,
-              !address.isEmpty,
-              url.query == nil,
-              url.fragment == nil else {
+        switch host {
+        case "chat":
+            // echos://chat/<адрес>: адрес — ровно один компонент пути.
+            guard parts.count == 1,
+                  let address = parts.first,
+                  !address.isEmpty,
+                  url.query == nil,
+                  url.fragment == nil else {
+                return nil
+            }
+            self = .chat(address: address.lowercased())
+        case "share":
+            // echos://share: ни пути, ни параметров — иначе это уже не
+            // просьба показать ящик, а что-то другое.
+            guard parts.isEmpty, url.query == nil, url.fragment == nil else {
+                return nil
+            }
+            self = .share
+        default:
             return nil
         }
-
-        self = .chat(address: address.lowercased())
     }
 }
