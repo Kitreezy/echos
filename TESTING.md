@@ -373,6 +373,16 @@ DI без фреймворка: `CompositionRoot` собирает граф яв
 перевода, скачивание языков. Эффекты в тестах доезжают через `waitUntil`
 — `send` синхронен, асинхронность живёт в эффектах, и это осознанно.
 
+## Типизированные переходы
+
+`TypedStateMachineTests` сверяет таблицы связи и доставки с типами: набор
+`from/to` ровно тот, что объявлен extension'ами, `Sent` терминален, а
+`.offline -> .online` и `.waitingForNetwork -> .online` раскладываются в
+два шага через `.connecting`. `ChatViewModelStreamTests` прогоняет тот же
+путь через живой `LoopbackTransport`: `.online`, присланный из `.offline`
+и из `.waitingForNetwork`, доходит до `transportState` — таблица не
+отбрасывает законные события.
+
 ## Перевод входящих
 
 `IncomingTranslationTests` проверяет сервис на подменённом окружении:

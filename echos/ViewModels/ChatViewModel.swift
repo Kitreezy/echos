@@ -404,10 +404,35 @@ final class ChatViewModel {
             }
 
             for await state in updates {
-                self?.transportState = state
-                self?.updateConnectionStatus()
+                self?.applyConnection(state)
             }
         }
+    }
+
+    /// Единственный путь сменить состояние связи: таблица типизированных
+    /// переходов. Событие, для которого перехода нет, отбрасывается —
+    /// UI не увидит состояние, которого не должно быть.
+    private func applyConnection(_ next: TransportConnectionState) {
+        guard next != transportState else {
+            return
+        }
+        let route = ConnectionTransitions.route(from: transportState, to: next)
+        guard !route.isEmpty else {
+            let current = String(describing: transportState)
+            let target = String(describing: next)
+            Logger.chat.error("Rejected connection transition \(current, privacy: .public) -> \(target, privacy: .public)")
+            return
+        }
+        for transition in route {
+            guard transition.from == transportState else {
+                let current = String(describing: transportState)
+                let target = String(describing: transition.target)
+                Logger.chat.fault("Connection transition out of order: \(current, privacy: .public) -> \(target, privacy: .public)")
+                return
+            }
+            transportState = transition.target
+        }
+        updateConnectionStatus()
     }
 
     /// Пишет накопленное пачками: `chunked(by:)` собирает всё пришедшее за
@@ -1237,21 +1262,21 @@ final class ChatViewModel {
               message.isFromMe, message.status == .failed else {
             return
         }
-        updateStatus(.sending, for: id)
+        apply(StateMachine<DeliveryPhase.Failed>().retry(), for: id)
         await deliver(message)
     }
 
     /// Доставка: собеседнику, по адресу переписки. Статус — по итогу.
     private func deliver(_ message: Message) async {
         guard let multipeerService = multipeerService else {
-            updateStatus(.failed, for: message.id)
+            apply(StateMachine<DeliveryPhase.Sending>().failed(), for: message.id)
             return
         }
 
         // Сообщение адресное, и без собеседника отправлять его некому.
         // Раньше в этом случае оно уходило всем подряд.
         guard let address = message.peerAddress ?? currentConversationPeer else {
-            updateStatus(.failed, for: message.id)
+            apply(StateMachine<DeliveryPhase.Sending>().failed(), for: message.id)
             Logger.chat.fault("No conversation selected, message not sent")
             return
         }
@@ -1261,11 +1286,11 @@ final class ChatViewModel {
         do {
             try await multipeerService.sendMessage(playLoad, to: address)
 
-            updateStatus(.sent, for: message.id)
+            apply(StateMachine<DeliveryPhase.Sending>().sent(), for: message.id)
             await remember(address: address, name: currentConversationName)
             Logger.chat.info("Message sent to \(address, privacy: .private(mask: .hash))")
         } catch {
-            updateStatus(.failed, for: message.id)
+            apply(StateMachine<DeliveryPhase.Sending>().failed(), for: message.id)
             Logger.chat.error("Failed to send message to \(address, privacy: .private(mask: .hash)): \(error, privacy: .public)")
         }
     }
@@ -1317,12 +1342,21 @@ final class ChatViewModel {
 
     // MARK: - Helpers
 
-    private func updateStatus(_ status: MessageStatus, for id: UUID) {
+    /// Статус меняется только разрешённым переходом. Проверка текущего
+    /// статуса защищает от гонки двух исходов одной отправки: например,
+    /// успех и таймаут одного и того же сообщения.
+    private func apply(_ transition: StateTransition<MessageStatus>, for id: UUID) {
         guard let idx = messages.firstIndex(where: { $0.id == id }) else {
             return
         }
+        guard messages[idx].status == transition.from else {
+            let current = String(describing: messages[idx].status)
+            let target = String(describing: transition.target)
+            Logger.chat.error("Rejected message status transition \(current, privacy: .public) -> \(target, privacy: .public)")
+            return
+        }
 
-        messages[idx].status = status
+        messages[idx].status = transition.target
         syncLiveActivity()
         persist(messages[idx])
     }
