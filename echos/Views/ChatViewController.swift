@@ -1548,6 +1548,9 @@ extension ChatViewController: UITableViewDataSource {
                 await self?.viewModel.resend(message.id)
             }
         }
+        cell.onSwipeToReply = { [weak self] in
+            self?.startReply(to: message)
+        }
         cell.onPlayToggle = { [weak self] in
             self?.toggleVoicePlayback(message)
         }
@@ -1597,20 +1600,11 @@ extension ChatViewController: UITableViewDataSourcePrefetching {
 
 extension ChatViewController: UITableViewDelegate {
 
-    /// Свайп влево — ответить, как в Telegram. Полный свайп — сразу.
-    func tableView(_ tableView: UITableView,
-                   trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
-        let message = viewModel.messages[indexPath.row]
-        let reply = UIContextualAction(style: .normal, title: String(localized: "Ответить")) { [weak self] _, _, done in
-            self?.startReply(to: message)
-            done(true)
-        }
-        reply.image = UIImage(systemName: "arrowshape.turn.up.left")
-        reply.backgroundColor = .action
-        let configuration = UISwipeActionsConfiguration(actions: [reply])
-        configuration.performsFirstActionWithFullSwipe = true
-        return configuration
-    }
+    // Свайп сообщения для ответа — интерактивный жест на самой ячейке
+    // (`MessageCell`): тянем сообщение, индикатор подтягивается, от порога
+    // открывается цитата. Системный trailing-swipe убран: два разных
+    // «свайпа влево» на одном ряду конфликтуют, а интерактивный честнее
+    // передаёт намерение — жест видно до отпускания.
 
     /// Долгое нажатие на мозаику: скопировать как текст, отправить снова.
     ///
