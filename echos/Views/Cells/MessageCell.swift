@@ -86,6 +86,15 @@ final class MessageCell: UITableViewCell {
         return view
     }()
 
+    /// Интерактивный свайп для ответа: сам — в `SwipeReplyController`,
+    /// ячейка только передаёт направление и срабатывание.
+    private var swipeReply: SwipeReplyController?
+
+    /// Срабатывание свайпа — контроллер открывает цитату над полем ввода.
+    var onSwipeToReply: (() -> Void)?
+
+
+
     /// Мозаика — вместо текста, когда сообщение ею и является. В ленте это
     /// уже отрисованная картинка: сетка из UILabel внутри dequeue была
     /// основной работой ячейки на длинной переписке.
@@ -216,6 +225,12 @@ final class MessageCell: UITableViewCell {
         }
         quoteView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(quoteTapped)))
 
+        let swipe = SwipeReplyController(contentView: contentView, column: column)
+        swipe.onTrigger = { [weak self] in
+            self?.onSwipeToReply?()
+        }
+        swipeReply = swipe
+
         columnLeading = column.leadingAnchor.constraint(equalTo: contentView.leadingAnchor,
                                                         constant: Space.margin)
         columnTrailing = column.trailingAnchor.constraint(equalTo: contentView.trailingAnchor,
@@ -332,6 +347,17 @@ final class MessageCell: UITableViewCell {
         }
 
         let time = Self.timeFormatter.string(from: message.timestamp)
+
+        swipeReply?.configure(direction: message.isFromMe ? -1 : 1)
+        // VoiceOver не тянет пальцем: ему — явное действие, тем же каналом,
+        // что раньше давал системный свайп.
+        accessibilityCustomActions = [UIAccessibilityCustomAction(
+            name: String(localized: "Ответить"),
+            actionHandler: { [weak self] _ in
+                self?.onSwipeToReply?()
+                return true
+            }
+        )]
 
         if message.isFromMe {
             alignRight()
@@ -468,6 +494,8 @@ final class MessageCell: UITableViewCell {
         translationButton.isHidden = true
         onQuoteTap = nil
         onToggleTranslation = nil
+        onSwipeToReply = nil
+        swipeReply?.reset()
         contentView.layer.removeAllAnimations()
         contentView.backgroundColor = .clear
         columnLeading?.isActive = false
