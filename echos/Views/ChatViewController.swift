@@ -222,6 +222,29 @@ final class ChatViewController: UIViewController {
     /// привязана к ней же и сжимается сама, без ручных отступов.
     private lazy var replyBarHeight = replyBar.heightAnchor.constraint(equalToConstant: 0)
 
+    // MARK: - Закреп
+
+    /// Закреплённое сверху чата. Высота нулевая, пока пина нет — тот же
+    /// приём, что у replyBar: лента привязана к нижней кромке плашки.
+    private lazy var pinnedBanner: PinnedMessageBanner = {
+        let banner = PinnedMessageBanner()
+        banner.translatesAutoresizingMaskIntoConstraints = false
+        banner.onClose = { [weak self] in
+            guard let message = self?.viewModel.pinnedMessage else {
+                return
+            }
+            Task {
+                await self?.viewModel.togglePin(message)
+            }
+        }
+        banner.onJump = { [weak self] in
+            self?.jumpToPinned()
+        }
+        return banner
+    }()
+
+    private lazy var pinnedBannerHeight = pinnedBanner.heightAnchor.constraint(equalToConstant: 0)
+
     // MARK: - Пересказ
 
     /// Пересказ живёт, пока не сменилось пропущенное: открыть его снова —
@@ -519,8 +542,13 @@ final class ChatViewController: UIViewController {
             statusLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
             statusLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
 
-            // Table
-            tableView.topAnchor.constraint(equalTo: statusLabel.bottomAnchor),
+            // Table — под плашкой закрепа, а не под строкой статуса:
+            // высотой плашка сжимает ленту сама.
+            tableView.topAnchor.constraint(equalTo: pinnedBanner.bottomAnchor),
+            pinnedBanner.topAnchor.constraint(equalTo: statusLabel.bottomAnchor),
+            pinnedBanner.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            pinnedBanner.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            pinnedBannerHeight,
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
 
@@ -601,6 +629,7 @@ final class ChatViewController: UIViewController {
         view.addSubview(emptyStateView)
         view.addSubview(typingLabel)
         view.addSubview(replyBar)
+        view.addSubview(pinnedBanner)
         view.addSubview(inputContainer)
         inputContainer.addSubview(mosaicButton)
         inputContainer.addSubview(textField)
@@ -663,6 +692,7 @@ final class ChatViewController: UIViewController {
             _ = viewModel.messages
             _ = viewModel.connectionStatus
             _ = viewModel.typingPeerName
+            _ = viewModel.pinnedMessage
         } onChange: { [weak self] in
             // onChange прилетает вне главного актора и вне изоляции вьюхи,
             // поэтому возвращаемся на него явно через Task { @MainActor }.
@@ -677,6 +707,7 @@ final class ChatViewController: UIViewController {
     private func updateUI() {
         statusLabel.text = viewModel.connectionStatus
         emptyStateView.isHidden = !viewModel.messages.isEmpty
+        updatePinnedBanner()
 
         // Подключение, печать и статусы приходят через то же наблюдение, что
         // и сообщения. Таблицу перегружаем только по смене самих сообщений:
@@ -1456,6 +1487,41 @@ final class ChatViewController: UIViewController {
         }
     }
 
+    // MARK: - Закреп
+
+    /// Плашка показывает пин открытой переписки. Высота нулевая, когда
+    /// пина нет: лента сжимается самой вёрсткой.
+    private func updatePinnedBanner() {
+        guard let pinned = viewModel.pinnedMessage else {
+            pinnedBannerHeight.constant = 0
+            return
+        }
+        let author = pinned.isFromMe
+            ? String(localized: "Вы")
+            : pinned.senderName ?? String(localized: "Собеседник")
+        pinnedBanner.configure(with: pinned, author: author)
+        pinnedBannerHeight.constant = PinnedMessageBanner.height
+    }
+
+    /// Прыжок к закреплённому оригиналу. Он может быть старше показанной
+    /// страницы: дочитываем ленту вверх, пока не найдём или пока история
+    /// не кончилась.
+    private func jumpToPinned() {
+        guard let id = viewModel.pinnedMessage?.id else {
+            return
+        }
+        Task { [weak self] in
+            guard let self else {
+                return
+            }
+            while !self.viewModel.messages.contains(where: { $0.id == id }),
+                  self.viewModel.hasMoreHistory {
+                await self.viewModel.loadOlderMessages()
+            }
+            self.scrollToMessage(id)
+        }
+    }
+
     @objc
     private func showConversationsList() {
         let conversationsView = ConversationsListView(viewModel: viewModel)
@@ -1606,20 +1672,37 @@ extension ChatViewController: UITableViewDelegate {
     // «свайпа влево» на одном ряду конфликтуют, а интерактивный честнее
     // передаёт намерение — жест видно до отпускания.
 
-    /// Долгое нажатие на мозаику: скопировать как текст, отправить снова.
+    /// Меню сообщения: ответ, закреп, а у мозаики — её картинные действия.
     ///
-    /// У текста меню нет: текст выделяется прямо в ленте, и копирование там
-    /// штатное, а «повторить» — нажатием на подпись «не отправлено».
+    /// У текста выделение и копирование штатные, прямо в ленте, а
+    /// «повторить» — нажатием на подпись «не отправлено».
     func tableView(_ tableView: UITableView,
                    contextMenuConfigurationForRowAt indexPath: IndexPath,
                    point: CGPoint) -> UIContextMenuConfiguration? {
         let message = viewModel.messages[indexPath.row]
-        guard message.mosaic != nil else {
-            return nil
-        }
-
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
             var actions: [UIAction] = []
+
+            actions.append(UIAction(title: String(localized: "Ответить"),
+                                    image: UIImage(systemName: "arrowshape.turn.up.left")) { _ in
+                self?.startReply(to: message)
+            })
+
+            if message.pinnedAt != nil {
+                actions.append(UIAction(title: String(localized: "Открепить"),
+                                        image: UIImage(systemName: "pin.slash")) { _ in
+                    Task {
+                        await self?.viewModel.togglePin(message)
+                    }
+                })
+            } else {
+                actions.append(UIAction(title: String(localized: "Закрепить"),
+                                        image: UIImage(systemName: "pin")) { _ in
+                    Task {
+                        await self?.viewModel.togglePin(message)
+                    }
+                })
+            }
 
             if message.isFromMe && message.status == .failed {
                 actions.append(UIAction(title: String(localized: "Отправить снова"),
@@ -1630,33 +1713,36 @@ extension ChatViewController: UITableViewDelegate {
                 })
             }
 
-            // Наружу — картинкой: сетку в другом мессенджере не повторить,
-            // а картинку — можно.
-            actions.append(UIAction(title: String(localized: "Поделиться картинкой"),
-                                    image: UIImage(systemName: "square.and.arrow.up")) { _ in
-                self?.share(mosaic: message.mosaic)
-            })
+            // Мозаичные действия — только у мозаики.
+            if message.mosaic != nil {
+                // Наружу — картинкой: сетку в другом мессенджере не повторить,
+                // а картинку — можно.
+                actions.append(UIAction(title: String(localized: "Поделиться картинкой"),
+                                        image: UIImage(systemName: "square.and.arrow.up")) { _ in
+                    self?.share(mosaic: message.mosaic)
+                })
 
-            actions.append(UIAction(title: String(localized: "Сохранить картинку"),
-                                    image: UIImage(systemName: "arrow.down.to.line")) { _ in
-                self?.saveToPhotos(mosaic: message.mosaic)
-            })
+                actions.append(UIAction(title: String(localized: "Сохранить картинку"),
+                                        image: UIImage(systemName: "arrow.down.to.line")) { _ in
+                    self?.saveToPhotos(mosaic: message.mosaic)
+                })
 
-            // Своя мозаика пригодится ещё раз: как основа или чтобы
-            // послать другому.
-            actions.append(UIAction(title: String(localized: "Сохранить мозаику"),
-                                    image: UIImage(systemName: "square.grid.2x2")) { _ in
-                guard let mosaic = message.mosaic else { return }
-                UserSettings.saveMosaicTemplate(mosaic)
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
-            })
+                // Своя мозаика пригодится ещё раз: как основа или чтобы
+                // послать другому.
+                actions.append(UIAction(title: String(localized: "Сохранить мозаику"),
+                                        image: UIImage(systemName: "square.grid.2x2")) { _ in
+                    guard let mosaic = message.mosaic else { return }
+                    UserSettings.saveMosaicTemplate(mosaic)
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                })
 
-            // В чужом мессенджере ровно не встанет, но это лучшее, что там
-            // возможно текстом.
-            actions.append(UIAction(title: String(localized: "Скопировать как текст"),
-                                    image: UIImage(systemName: "doc.on.doc")) { _ in
-                UIPasteboard.general.string = message.text
-            })
+                // В чужом мессенджере ровно не встанет, но это лучшее, что там
+                // возможно текстом.
+                actions.append(UIAction(title: String(localized: "Скопировать как текст"),
+                                        image: UIImage(systemName: "doc.on.doc")) { _ in
+                    UIPasteboard.general.string = message.text
+                })
+            }
 
             return UIMenu(children: actions)
         }

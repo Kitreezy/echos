@@ -59,6 +59,13 @@ protocol MessageStoring: AnyObject {
 
     func markAsRead(with address: String) async throws
 
+    /// Закрепить сообщение сверху чата (`pinned == true`) или снять пин.
+    /// В переписке держится один: закрепка нового снимает предыдущий.
+    func setPinned(_ messageID: UUID, pinned: Bool) async throws
+
+    /// Закреплённое в переписке сообщение, если есть.
+    func loadPinnedMessage(with address: String) async throws -> Message?
+
     func deleteOldMessages(olderThan days: Int) async throws
     func deleteConverstaion(with address: String) async throws
     func clearAll() async throws

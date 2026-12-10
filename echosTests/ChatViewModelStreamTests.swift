@@ -486,4 +486,56 @@ struct ChatViewModelStreamTests {
         #expect(viewModel.currentConversationPeer == "bob-address")
         #expect(viewModel.currentConversationName == "Bob")
     }
+
+    // MARK: - Закреп
+
+    /// Пин открытой переписки читается из хранилища при входе в чат:
+    /// плашка живёт своим состоянием, а не тем, что попало в ленту.
+    @Test func switchToConversation_loadsPinnedMessage() async {
+        let transport = LoopbackTransport()
+        let store = SpyMessageStore()
+        let pinned = Message(text: "важное",
+                             senderName: "Alice",
+                             peerAddress: "alice-address",
+                             isFromMe: false)
+        try? await store.saveMessage(pinned)
+        try? await store.setPinned(pinned.id, pinned: true)
+
+        let viewModel = await makeViewModel(transport: transport, store: store)
+        await viewModel.switchToConversation(with: "alice-address", named: "Alice")
+
+        #expect(viewModel.pinnedMessage?.id == pinned.id)
+    }
+
+    /// togglePin: закрепили — плашка и хранилище вместе; открепили — оба
+    /// сбросились. Снятие предыдущего пина в переписке — дело хранилища,
+    /// поэтому тут только пара «состояние ↔ стор».
+    @Test func togglePin_updatesStateAndStore() async {
+        let transport = LoopbackTransport()
+        let store = SpyMessageStore()
+        let message = Message(text: "закрепи",
+                              senderName: "Bob",
+                              peerAddress: "bob-address",
+                              isFromMe: true)
+        // Плашка берётся из ленты, поэтому сообщение должно быть и в
+        // хранилище, и в загруженной переписке: сохраняем до входа в чат.
+        try? await store.saveMessage(message)
+        let viewModel = await makeViewModelInConversation(transport: transport,
+                                                          store: store,
+                                                          with: "bob-address")
+
+        await viewModel.togglePin(message)
+        #expect(viewModel.pinnedMessage?.id == message.id)
+        let stored = try? await store.loadPinnedMessage(with: "bob-address")
+        #expect(stored?.id == message.id)
+
+        // Message — значение: чтобы открепить, VM смотрит на pinnedAt
+        // переданного экземпляра, поэтому даём ей уже закреплённую копию.
+        var pinnedCopy = message
+        pinnedCopy.pinnedAt = Date()
+        await viewModel.togglePin(pinnedCopy)
+        #expect(viewModel.pinnedMessage == nil)
+        let after = try? await store.loadPinnedMessage(with: "bob-address")
+        #expect(after == nil)
+    }
 }

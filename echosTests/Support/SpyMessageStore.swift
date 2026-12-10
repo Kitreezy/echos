@@ -89,6 +89,34 @@ final class SpyMessageStore: MessageStoring {
         saved.removeAll()
     }
 
+    /// Пин один на переписку: закрепляя, снимаем остальные у того же адреса.
+    func setPinned(_ messageID: UUID, pinned: Bool) async throws {
+        guard let index = saved.firstIndex(where: { $0.id == messageID }) else {
+            return
+        }
+        if pinned {
+            let address = saved[index].peerAddress
+            saved = saved.map { message in
+                guard message.peerAddress == address, message.pinnedAt != nil else {
+                    return message
+                }
+                var unpinned = message
+                unpinned.pinnedAt = nil
+                return unpinned
+            }
+            saved[index].pinnedAt = Date()
+        } else {
+            saved[index].pinnedAt = nil
+        }
+    }
+
+    func loadPinnedMessage(with address: String) async throws -> Message? {
+        saved
+            .filter { $0.peerAddress == address && $0.pinnedAt != nil }
+            .sorted { ($0.pinnedAt ?? .distantPast) > ($1.pinnedAt ?? .distantPast) }
+            .first
+    }
+
     func getMessageStats() async throws -> [String: Int] {
         ["total": saved.count]
     }

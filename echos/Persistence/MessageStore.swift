@@ -182,7 +182,8 @@ final class MessageStore {
                 isRead: entity.isRead,
                 myReaction: entity.myReaction,
                 peerReaction: entity.peerReaction,
-                replyTo: entity.reply.flatMap { try? JSONDecoder().decode(MessageReply.self, from: $0) })
+                replyTo: entity.reply.flatMap { try? JSONDecoder().decode(MessageReply.self, from: $0) },
+                pinnedAt: entity.pinnedAt)
     }
 
     // MARK: - Read
@@ -198,6 +199,43 @@ final class MessageStore {
         }
         unread.forEach { $0.isRead = true }
         try viewContext.save()
+    }
+
+    // MARK: - Pin
+
+    /// Закрепить/открепить. Пин один на переписку: закрепляя, снимаем все
+    /// остальные пины этого собеседника — независимо от того, знаем ли мы
+    /// текущий (он мог появиться на другом устройстве).
+    func setPinned(_ messageID: UUID, pinned: Bool) async throws {
+        let fetchRequest: NSFetchRequest<MessageEntity> = MessageEntity.fetchRequest()
+        fetchRequest.predicate = NSPredicate(format: "id == %@", messageID as CVarArg)
+
+        guard let entity = try viewContext.fetch(fetchRequest).first else {
+            return
+        }
+        if pinned {
+            let othersRequest: NSFetchRequest<MessageEntity> = MessageEntity.fetchRequest()
+            othersRequest.predicate = NSPredicate(
+                format: "peerAddress == %@ AND pinnedAt != nil", entity.peerAddress ?? "")
+            for other in try viewContext.fetch(othersRequest) {
+                other.pinnedAt = nil
+            }
+            entity.pinnedAt = Date()
+        } else {
+            entity.pinnedAt = nil
+        }
+        try viewContext.save()
+    }
+
+    /// Закреплённое в переписке. Закрепка одна, но выборка сортируется —
+    /// на случай гонки, когда пинов оказалось два: берём свежий.
+    func loadPinnedMessage(with address: String) async throws -> Message? {
+        let fetchRequest: NSFetchRequest<MessageEntity> = MessageEntity.fetchRequest()
+        fetchRequest.predicate = NSPredicate(format: "peerAddress == %@ AND pinnedAt != nil", address)
+        fetchRequest.sortDescriptors = [NSSortDescriptor(key: "pinnedAt", ascending: false)]
+        fetchRequest.fetchLimit = 1
+
+        return try viewContext.fetch(fetchRequest).first.map(Self.message(from:))
     }
 
     // MARK: - DeleteOld
