@@ -61,7 +61,6 @@ struct ShareTargetView: View {
                 isLoading = false
             }
         }
-        .preferredColorScheme(.dark)
     }
 
     // MARK: - Вложение

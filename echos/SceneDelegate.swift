@@ -26,13 +26,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         let window = UIWindow(windowScene: windowScene)
 
-        // Палитра echos тёмная всегда, а системные части интерфейса —
-        // алерты, меню, клавиатура, статус-бар — рисуются в оформлении
-        // телефона. На светлом телефоне они выходили светлыми поверх тёмного
-        // приложения и выглядели чужими. Оформление задаётся окну целиком:
-        // ставить его на каждый экран значит однажды забыть.
-        window.overrideUserInterfaceStyle = .dark
-
+        // Оформление не фиксируем: токены сами выбирают светлую или тёмную
+        // шкалу под системную тему телефона. Системные части интерфейса —
+        // алерты, меню, клавиатура, статус-бар — тогда всегда в одном
+        // оформлении с экранами.
         let root = CompositionRoot(environment: .current())
         coordinator = root.coordinator
         let navigationController = root.coordinator.navigationController

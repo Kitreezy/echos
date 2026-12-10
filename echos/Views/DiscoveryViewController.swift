@@ -474,7 +474,7 @@ final class DiscoveryViewController: UIViewController {
     // MARK: - Status Bar
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
-        return .lightContent
+        traitCollection.userInterfaceStyle == .light ? .darkContent : .lightContent
     }
 
     override var prefersStatusBarHidden: Bool {
