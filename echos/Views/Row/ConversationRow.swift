@@ -2,7 +2,9 @@
 //  ConversationRow.swift
 //  echos
 //
-//  Created by Artem Rodionov on 27.02.2026.
+//  Строка разговора в SwiftUI-списке. Анатомия та же, что у UIKit-ячейки:
+//  имя, последняя реплика, волосяная линия; кружок здесь нужен только
+//  share-цели и превью, поэтому компактнее.
 //
 
 import SwiftUI
@@ -15,37 +17,38 @@ struct ConversationRow: View {
         HStack(spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(conversation.isActive ? Color.green.opacity(0.2) : Color.gray.opacity(0.2))
+                    .fill(conversation.isActive ? Color.alive.opacity(0.18) : Color.inkMuted.opacity(0.14))
                     .frame(width: 50, height: 50)
 
                 Text(String(conversation.peerName.prefix(1)))
                     .font(.title2)
                     .fontWeight(.semibold)
-                    .foregroundStyle(conversation.isActive ? .green : .gray)
+                    .foregroundStyle(conversation.isActive ? Color.alive : Color.inkMuted)
             }
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(conversation.peerName)
                         .font(.headline)
+                        .foregroundStyle(Color.ink)
 
                     if conversation.isActive {
                         Image(systemName: "circle.fill")
                             .font(.system(size: 8))
-                            .foregroundStyle(.green)
+                            .foregroundStyle(Color.alive)
                     }
 
                     Spacer()
 
                     Text(conversation.lastMessageTime, style: .relative)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.inkMuted)
                 }
 
                 HStack {
                     Text(conversation.lastMessage)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.inkMuted)
                         .lineLimit(1)
 
                     Spacer()
@@ -54,10 +57,10 @@ struct ConversationRow: View {
                         Text("\(conversation.unreadCount)")
                             .font(.caption2)
                             .fontWeight(.semibold)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.surface)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(Color.blue)
+                            .background(Color.own)
                             .clipShape(Capsule())
                     }
                 }
