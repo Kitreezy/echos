@@ -314,4 +314,45 @@ struct MessageStoreIntegrationTests {
                 "Ни одного пропуска и ни одного повтора на границах с одинаковым временем")
         #expect(collected.count == seeded.count)
     }
+
+    // MARK: - Закреп
+
+    /// Круговой путь: закрепили — перечитали — пин на месте, сняли —
+    /// исчез. Персистентность именно через хранилище, а не память.
+    @Test func pin_survivesReload() async throws {
+        let message = CoreDataTestStack.message("закрепи меня", from: "Alice")
+        try await store.saveMessage(message)
+
+        try await store.setPinned(message.id, pinned: true)
+        let pinned = try await store.loadPinnedMessage(with: "Alice")
+        #expect(pinned?.id == message.id)
+        #expect(pinned?.pinnedAt != nil)
+
+        try await store.setPinned(message.id, pinned: false)
+        let unpinned = try await store.loadPinnedMessage(with: "Alice")
+        #expect(unpinned == nil)
+        // Сообщение осталось, ушёл только пин.
+        #expect(try await store.loadMessages(with: "Alice").count == 1)
+    }
+
+    /// Закреп нового снимает предыдущий: в переписке держится один пин.
+    @Test func pinningNewMessage_replacesPrevious() async throws {
+        let first = CoreDataTestStack.message("первый", from: "Alice")
+        let second = CoreDataTestStack.message("второй", from: "Alice")
+        try await store.saveMessage(first)
+        try await store.saveMessage(second)
+
+        try await store.setPinned(first.id, pinned: true)
+        try await store.setPinned(second.id, pinned: true)
+
+        let pinned = try await store.loadPinnedMessage(with: "Alice")
+        #expect(pinned?.id == second.id, "Плашка показывает свежий пин")
+
+        // Чужая переписка не тронута: у неё свой пин со своим набором.
+        let other = CoreDataTestStack.message("у Кэрол", from: "Carol")
+        try await store.saveMessage(other)
+        try await store.setPinned(other.id, pinned: true)
+        #expect(try await store.loadPinnedMessage(with: "Alice")?.id == second.id)
+        #expect(try await store.loadPinnedMessage(with: "Carol")?.id == other.id)
+    }
 }

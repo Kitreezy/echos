@@ -45,6 +45,10 @@ struct Message: Identifiable, Equatable, Codable {
     /// На какое сообщение это ответ. `nil` — просто сообщение.
     let replyTo: MessageReply?
 
+    /// Когда закрепили сверху чата. `nil` — не закреплено. В переписке —
+    /// один пин: время нужно, чтобы свежий пин снимал предыдущий.
+    var pinnedAt: Date?
+
     init(id: UUID = UUID(),
          text: String,
          mosaic: Mosaic? = nil,
@@ -58,7 +62,8 @@ struct Message: Identifiable, Equatable, Codable {
          isRead: Bool = true,
          myReaction: String? = nil,
          peerReaction: String? = nil,
-         replyTo: MessageReply? = nil
+         replyTo: MessageReply? = nil,
+         pinnedAt: Date? = nil
     ) {
         self.id = id
         self.text = text
@@ -74,6 +79,7 @@ struct Message: Identifiable, Equatable, Codable {
         self.myReaction = myReaction
         self.peerReaction = peerReaction
         self.replyTo = replyTo
+        self.pinnedAt = pinnedAt
     }
 
     var isUnread: Bool {
@@ -95,7 +101,8 @@ struct Message: Identifiable, Equatable, Codable {
                 isRead: isRead,
                 myReaction: myReaction,
                 peerReaction: peerReaction,
-                replyTo: replyTo)
+                replyTo: replyTo,
+                pinnedAt: pinnedAt)
     }
 }
 

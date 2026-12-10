@@ -51,6 +51,15 @@ final class SearchIndexedMessageStore: MessageStoring {
         try await store.markAsRead(with: address)
     }
 
+    /// Закреп не меняет содержимого сообщения — в поисковый индекс не лезем.
+    func setPinned(_ messageID: UUID, pinned: Bool) async throws {
+        try await store.setPinned(messageID, pinned: pinned)
+    }
+
+    func loadPinnedMessage(with address: String) async throws -> Message? {
+        try await store.loadPinnedMessage(with: address)
+    }
+
     /// Хранилище не говорит, что именно удалило, — разница видна по тому,
     /// что было до и что осталось после.
     func deleteOldMessages(olderThan days: Int) async throws {

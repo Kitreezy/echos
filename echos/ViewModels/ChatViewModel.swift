@@ -92,6 +92,10 @@ final class ChatViewModel {
     /// стоить запуска всего чата: Core Data отдаёт только хвост.
     static let historyPageSize = 50
 
+    /// Закреплённое сверху чата сообщение открытой переписки.
+    /// `nil` — пина нет. Читается из хранилища при открытии чата.
+    private(set) var pinnedMessage: Message?
+
     /// Есть ли ещё сообщения старше первого в `messages`.
     private(set) var hasMoreHistory = false
 
@@ -487,6 +491,7 @@ final class ChatViewModel {
             }
             messages = page.messages
             currentConversationPeer = address
+            pinnedMessage = try await messageStore.loadPinnedMessage(with: address)
             hasMoreHistory = page.hasMore
             historyCursor = page.messages.first.map(MessageCursor.init)
             missedMessages = page.messages.filter(\.isUnread)
@@ -560,6 +565,36 @@ final class ChatViewModel {
         conversationRevision += 1
         hasMoreHistory = false
         historyCursor = nil
+    }
+
+    // MARK: - Pin
+
+    /// Закрепить сообщение сверху чата или снять пин. Лента и плашка
+    /// рисуются из памяти, поэтому состояние в `messages`/`pinnedMessage`
+    /// правим сразу после записи — иначе экран догоняет хранилище только
+    /// со следующей перезагрузкой чата.
+    func togglePin(_ message: Message) async {
+        let pinning = message.pinnedAt == nil
+        guard let messageStore else {
+            return
+        }
+        do {
+            try await messageStore.setPinned(message.id, pinned: pinning)
+        }
+        catch {
+            Logger.chat.error("Failed to toggle pin: \(error)")
+            return
+        }
+        if let index = messages.firstIndex(where: { $0.id == message.id }) {
+            messages[index].pinnedAt = pinning ? Date() : nil
+        }
+        if pinning {
+            // Закрепка нового снимает предыдущий — в хранилище; здесь
+            // плашка переключается на свежий пин без перечитывания.
+            pinnedMessage = messages.first { $0.id == message.id }
+        } else if pinnedMessage?.id == message.id {
+            pinnedMessage = nil
+        }
     }
 
     /// Прогреть модель, если пересказ скорее всего попросят. Ради
