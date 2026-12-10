@@ -15,6 +15,7 @@ enum UserSettings {
     private static let usesRelayKey = "echos_uses_relay"
     private static let mosaicBrushesKey = "echos_mosaic_brushes"
     private static let mosaicDraftsKey = "echos_mosaic_drafts"
+    private static let textDraftsKey = "echos_text_drafts"
     private static let mosaicTemplatesKey = "echos_mosaic_templates"
     private static let hidesFromSearchKey = "echos_hides_from_search"
     private static let searchIndexVersionKey = "echos_search_index_version"
@@ -164,6 +165,27 @@ enum UserSettings {
         UserDefaults.standard.set(drafts, forKey: mosaicDraftsKey)
     }
 
+    /// Недописанный текст в переписке с этим адресом. Хранится по адресу,
+    /// а не глобально: ушёл из чата Боба в чат Кэрол — черновик Боба
+    /// не подставится в чужой разговор.
+    static func textDraft(for address: String) -> String? {
+        guard let drafts = UserDefaults.standard.dictionary(forKey: textDraftsKey) as? [String: String] else {
+            return nil
+        }
+        return drafts[address]
+    }
+
+    /// Пустая или `nil` — сообщение отправлено или стёрто, хранить нечего.
+    static func setTextDraft(_ draft: String?, for address: String) {
+        var drafts = UserDefaults.standard.dictionary(forKey: textDraftsKey) as? [String: String] ?? [:]
+        if let draft, !draft.isEmpty {
+            drafts[address] = draft
+        } else {
+            drafts.removeValue(forKey: address)
+        }
+        UserDefaults.standard.set(drafts, forKey: textDraftsKey)
+    }
+
     /// Сохранённые мозаики. Рисунок, который делали двадцать минут,
     /// не должен пропадать после отправки: его берут как основу для
     /// следующего или шлют ещё раз другому человеку.
@@ -221,6 +243,7 @@ enum UserSettings {
         UserDefaults.standard.removeObject(forKey: usesRelayKey)
         UserDefaults.standard.removeObject(forKey: mosaicBrushesKey)
         UserDefaults.standard.removeObject(forKey: mosaicDraftsKey)
+        UserDefaults.standard.removeObject(forKey: textDraftsKey)
         UserDefaults.standard.removeObject(forKey: mosaicTemplatesKey)
         UserDefaults.standard.removeObject(forKey: incomingTranslationKey)
     }
