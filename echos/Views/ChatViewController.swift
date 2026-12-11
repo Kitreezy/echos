@@ -320,6 +320,7 @@ final class ChatViewController: UIViewController {
         navigationController?.interactivePopGestureRecognizer?.isEnabled = false
 
         restoreMosaicDraft()
+        restoreTextDraft()
 
         // Пока экран чата на экране, входящее в него — прочитанное, и
         // баннер о нём не нужен.
@@ -346,6 +347,26 @@ final class ChatViewController: UIViewController {
         draftView.isHidden = false
         updateMosaicChrome()
         draftVisibilityChanged()
+    }
+
+    /// Текстовый черновик подставляется в поле, если только сейчас не
+    /// открыта палитра: там `textField` обслуживает ввод кисти.
+    private func restoreTextDraft() {
+        guard !isComposingMosaic else {
+            return
+        }
+        textField.text = viewModel.currentConversationPeer.flatMap(UserSettings.textDraft(for:))
+    }
+
+    /// Сохраняем не только при уходе: система может убить приложение
+    /// из фона без `viewWillDisappear`, а набор каждого символа дешевле
+    /// потери абзаца.
+    private func saveTextDraft() {
+        guard !isComposingMosaic, !awaitingCustomBrush,
+              let address = viewModel.currentConversationPeer else {
+            return
+        }
+        UserSettings.setTextDraft(textField.text, for: address)
     }
 
     /// Открытый чат начинается с конца — с последних сообщений. Крутить
@@ -432,6 +453,7 @@ final class ChatViewController: UIViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         viewModel.isConversationOnScreen = false
+        saveTextDraft()
 
         // Возвращаем системный свайп-назад соседним экранам: чат им
         // не пользуется, а «кто рядом» и стена — пользуются.
@@ -801,6 +823,7 @@ final class ChatViewController: UIViewController {
         // Time Profiler на сценарии с палитрой показал это как треть времени
         // переключения.
         if composing {
+            saveTextDraft()
             textField.text = ""
             textField.inputView = palette
             if textField.isFirstResponder {
@@ -813,6 +836,7 @@ final class ChatViewController: UIViewController {
         } else {
             textField.resignFirstResponder()
             textField.inputView = nil
+            restoreTextDraft()
             // Начатое остаётся на виду и без палитры: так видно, что оно
             // не пропало. Пустой черновик показывать незачем.
             draftView.isHidden = mosaicDraft.isEmpty
@@ -969,6 +993,9 @@ final class ChatViewController: UIViewController {
             await viewModel.sendMessage(text, replyingTo: original)
         }
         textField.text = ""
+        if let address = viewModel.currentConversationPeer {
+            UserSettings.setTextDraft(nil, for: address)
+        }
         cancelReply()
     }
 
@@ -987,6 +1014,8 @@ final class ChatViewController: UIViewController {
             return
         }
 
+        saveTextDraft()
+
         guard let text = textField.text, !text.isEmpty else {
             viewModel.stopTyping()
             return
@@ -997,6 +1026,7 @@ final class ChatViewController: UIViewController {
 
     @objc
     private func appDidEnterBackground() {
+        saveTextDraft()
         stopTypingAnimation()
     }
 
